@@ -1,0 +1,10 @@
+font8x8.bin (sdk/template/src/bin/picocalc/font8x8.bin) holds the characters
+U+0000 to U+007F of "font8x8_basic" by Daniel Hepper,
+
+  https://github.com/dhepper/font8x8
+
+The head of the original file font8x8_basic.h says "License: Public Domain"
+and names as its source font8x8.h by Marcel Sondaar and International Business
+Machines (public domain VGA fonts), also "Public Domain".
+
+All 1,024 bytes are equal to that table (checked on 2026-12-30).

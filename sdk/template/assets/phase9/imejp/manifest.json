@@ -1,0 +1,45 @@
+{
+  "format": "LDJ1 1.0",
+  "sources": [
+    {
+      "file": "extra.skk",
+      "version": "LittleDOrS Phase 9 M4",
+      "encoding": "utf-8",
+      "license": "CC0-1.0",
+      "sha256": "3f58257234f82f35b6097545320b85512c8e2251728af41935e8faa495bb9622"
+    },
+    {
+      "file": "koto.skk",
+      "version": "siska-tech/KotoOS@a4bf729d19d7aa15c607a362f95e1df0615b7922",
+      "encoding": "utf-8",
+      "license": "CC0-1.0",
+      "sha256": "23dee2f2a58990ea87a730b6cd6525ad0fbbcf556e5e6f9e29f81d5d91ebb899"
+    }
+  ],
+  "output": "imejp.ldj",
+  "bytes": 71892,
+  "sha256": "61743cbacc187a3c07c2c0de25e2e3bd59c93ec170f4e92d2e63c6be67bd61e0",
+  "readings": 2776,
+  "candidates": 4487,
+  "okuri": 3,
+  "buckets": 64,
+  "max_bucket_bytes": 5772,
+  "skipped": {
+    "duplicate": 1,
+    "extra_candidate": 502
+  },
+  "sample": {
+    "にほんご": true,
+    "かんじへんかん": true,
+    "とうきょう": true,
+    "たb": true,
+    "かk": true,
+    "よm": true,
+    "きょう": true,
+    "がっこう": true,
+    "でんしゃ": true,
+    "あした": true,
+    "ありがとう": false,
+    "りとるどーず": false
+  }
+}

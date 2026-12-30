@@ -1,0 +1,25 @@
+{
+  "format": "littlesorcery-scenario-lang-v1",
+  "scenario_id": "scen002-crypt",
+  "lang": "ja",
+  "translator": "Siska Tech Lab.",
+  "license": "Apache-2.0",
+  "strings": {
+    "scenario.title": "熾火の地下墓地",
+    "scenario.author": "Siska Tech Lab.",
+    "scenario.description": "エンジン再構築不要の拡張実証シナリオ。",
+    "area.0.name": "熾火の墓地",
+    "area.1.name": "番人の広間",
+    "room.0.name": "地下墓地の入口",
+    "room.1.name": "灰の回廊",
+    "room.2.name": "熾火の祭壇",
+    "item.0.name": "熾火の霊薬",
+    "item.0.desc": "HPを30回復する。",
+    "quest.0.name": "墓地の試練",
+    "quest.0.hint": "炎を得て番人を討て",
+    "boss.0.name": "熾火の番人",
+    "dlg.0.speaker": "墓守の賢者",
+    "dlg.0.line1": "追加シナリオの実証空間へようこそ！",
+    "dlg.0.line2": "炎の力を得て茨を焼き、番人を倒すのだ。"
+  }
+}

@@ -1,0 +1,10 @@
+name=LittleTracker
+name.ja=リトルトラッカー
+name.vi=LittleTracker
+short=Tracker
+short.ja=トラッカー
+category=media
+desc=Music tracker and chip synth
+desc.ja=作曲トラッカーと音源
+desc.vi=Trình soạn nhạc tracker
+icon=hex:000000007ffffffe6afffffe6afffffe7ffffffe404081025878f1fa404081025f7cf98240408102507ee1e27ffffffe63c7830e7ffffffe5e7cc1fa404081025f70f1e2404081025c7ef9f2404081025e60fdc2404081027ffffffe477277724772777247727772477277724222222242222222422222227ffffffe00000000

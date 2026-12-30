@@ -1,0 +1,9 @@
+[package]
+name = "m5-power-svc"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+version = "0.1.0"
+
+[dependencies]
+netdev = { path = "../netdev" }

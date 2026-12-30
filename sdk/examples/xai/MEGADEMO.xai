@@ -1,0 +1,9 @@
+name=MEGADEMO
+name.ja=メガデモ
+short=MEGADEMO
+short.ja=メガデモ
+category=media
+desc=Graphics and sound of LittleDOrS
+desc.ja=描画と音のデモ
+version=0.1.0
+icon=graphics

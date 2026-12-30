@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "littlesorcery-xap"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+littlesorcery-engine = { path = "../engine" }
+littledors-sdk = { path = "../../../crates/littledors-sdk" }
+
+[[bin]]
+name = "lsorcery"
+path = "src/main.rs"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = "s"
+panic = "abort"

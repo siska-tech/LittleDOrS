@@ -1,0 +1,8 @@
+name=First program
+name.ja=はじめのプログラム
+short=First
+category=other
+desc=One line of text with the plain ABI
+desc.ja=ABI だけで文字を1行
+version=0.1.0
+icon=hello

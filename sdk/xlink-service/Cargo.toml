@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "littledors-xlink-service"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+require-resource-api = []
+protected-vfs-fixture = []
+
+[dependencies]
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+littledors-xlink = { path = "../../crates/littledors-xlink" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = "thin"
+codegen-units = 1

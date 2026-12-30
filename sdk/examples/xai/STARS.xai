@@ -1,0 +1,11 @@
+name=Star Steps
+name.ja=スターステップ
+short=StarSteps
+short.ja=スター
+category=games
+desc=Collect the stars, reach the door
+desc.ja=星を集めて扉へ
+genre=Platform
+genre.ja=アクション
+version=0.1.0
+icon=game

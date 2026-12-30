@@ -1,0 +1,214 @@
+diff --git a/src/flash.rs b/src/flash.rs
+index 4ca4c93..d192f2a 100644
+--- a/src/flash.rs
++++ b/src/flash.rs
+@@ -248,6 +248,29 @@ impl<'d, T: Instance, M: Mode, const FLASH_SIZE: usize> Flash<'d, T, M, FLASH_SI
+         };
+         Ok(jedec.unwrap())
+     }
++
++    /// Read the SPI flash JEDEC ID (`9F`) on RP2350 (LittleDOʳS LFS-7.1, U2).
++    ///
++    /// Sends the command over the QMI in direct mode, with XIP exited and
++    /// re-entered through the boot ROM, as pico-sdk `flash_do_cmd` does. It
++    /// runs through [`in_ram`]: Core 0 only, Core 1 paused, interrupts
++    /// disabled, flash DMA and XIP streaming drained, QMI window 1 saved and
++    /// restored. Returns `Error::Other` if the exchange does not complete
++    /// within a bounded number of polls. The caller must then treat the part
++    /// as unidentified.
++    #[cfg(feature = "_rp235x")]
++    pub fn blocking_jedec_id(&mut self) -> Result<u32, Error> {
++        let mut jedec = None;
++        // SAFETY: `in_ram` provides what `ram_helpers::flash_jedec_id`
++        // requires: no flash access by Core 0 interrupts, by Core 1 (paused
++        // in its SRAM handler, U1) or by DMA while XIP is off.
++        unsafe {
++            in_ram(|| {
++                jedec = ram_helpers::flash_jedec_id();
++            })?;
++        };
++        jedec.ok_or(Error::Other)
++    }
+ }
+ 
+ impl<'d, T: Instance, const FLASH_SIZE: usize> Flash<'d, T, Blocking, FLASH_SIZE> {
+@@ -789,6 +812,96 @@ mod ram_helpers {
+         u32::from_be_bytes(id)
+     }
+ 
++    /// Return the SPI flash JEDEC ID on RP2350, or `None` if the QMI direct
++    /// exchange did not complete (LittleDOʳS LFS-7.1, U2).
++    ///
++    /// # Safety
++    ///
++    /// Nothing may access flash while this runs. In practice:
++    ///   - interrupts must be disabled
++    ///   - the 2nd core must run from RAM or ROM with interrupts disabled
++    ///   - DMA must not access flash memory
++    ///
++    /// [`super::in_ram`] establishes all three.
++    #[cfg(feature = "_rp235x")]
++    pub unsafe fn flash_jedec_id() -> Option<u32> {
++        let mut boot2 = [0u32; 256 / 4];
++        let ptrs = if USE_BOOT2 {
++            core::ptr::copy_nonoverlapping(BOOTRAM_BASE as *const u8, boot2.as_mut_ptr() as *mut u8, 256);
++            flash_function_pointers_with_boot2(false, false, &boot2)
++        } else {
++            flash_function_pointers(false, false)
++        };
++        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
++        let id = qmi_jedec_inner(&ptrs as *const FlashFunctionPointers);
++        // Bit 31 marks a completed exchange; the ID is the low 24 bits.
++        (id & (1 << 31) != 0).then_some(id & 0x00ff_ffff)
++    }
++
++    /// Bound on QMI status polls for one 4-byte exchange. One frame takes at
++    /// most 8 clocks at the slowest direct-mode clock (divisor 256), about
++    /// 2 048 system clocks, so 4 frames finish within about 9 000 polls.
++    /// 100 000 polls is a margin of over 10x and stays below 10 ms at
++    /// 150 MHz.
++    #[cfg(feature = "_rp235x")]
++    const QMI_POLLS: u32 = 100_000;
++
++    /// `9F` exchange in QMI direct mode, XIP exited. Returns
++    /// `(1 << 31) | id` on completion and 0 on timeout. Either way, CS is
++    /// deasserted, direct mode is left and XIP is re-entered before return.
++    ///
++    /// Sequence from pico-sdk `flash_do_cmd` (src/rp2_common/hardware_flash/
++    /// flash.c, RP2350 branch, BSD-3-Clause): `connect_internal_flash`,
++    /// `flash_exit_xip`, assert CS0n, set EN, push and pop one byte per
++    /// frame (the QMI stalls when DIRECT_RX is full, so no FIFO bound is
++    /// needed), clear EN, deassert CS0n, `flash_flush_cache`, then re-enter
++    /// XIP. Register fields are from the RP2350 datasheet QMI chapter,
++    /// generated in rp-pac 7.0.0 (`qmi::regs::DirectCsr`, `DirectTx`,
++    /// `DirectRx`).
++    ///
++    /// # Safety
++    ///
++    /// Same as [`flash_jedec_id`]. Everything this function runs between
++    /// `flash_exit_xip` and the XIP re-entry is in SRAM or ROM: the function
++    /// itself (`.data.ram_func`), the inlined PAC accessors, and the ROM
++    /// entry points in `ptrs`. `ptrs` and the boot-RAM XIP setup copy it may
++    /// point to are on Core 0's stack, in SRAM. LittleDOʳS
++    /// `scripts/lfs71/xip_off_check.py` verifies this on every release ELF.
++    #[inline(never)]
++    #[unsafe(link_section = ".data.ram_func")]
++    #[cfg(feature = "_rp235x")]
++    unsafe fn qmi_jedec_inner(ptrs: *const FlashFunctionPointers) -> u32 {
++        ((*ptrs).connect_internal_flash)();
++        ((*ptrs).flash_exit_xip)();
++        let qmi = pac::QMI;
++        qmi.direct_csr().modify(|w| w.set_assert_cs0n(true));
++        qmi.direct_csr().modify(|w| w.set_en(true));
++        let mut sent = 0u32;
++        let mut received = 0u32;
++        let mut id = 0u32;
++        let mut polls = QMI_POLLS;
++        while received < 4 && polls != 0 {
++            polls -= 1;
++            let csr = qmi.direct_csr().read();
++            if sent < 4 && !csr.txfull() {
++                // 8-bit single-width frame: `9F`, then three dummy bytes.
++                let byte = if sent == 0 { 0x9f } else { 0 };
++                qmi.direct_tx().write_value(pac::qmi::regs::DirectTx(byte));
++                sent += 1;
++            }
++            if !csr.rxempty() {
++                // The first byte clocked in is the dummy of the command.
++                id = (id << 8) | u32::from(qmi.direct_rx().read().direct_rx() as u8);
++                received += 1;
++            }
++        }
++        qmi.direct_csr().modify(|w| w.set_en(false));
++        qmi.direct_csr().modify(|w| w.set_assert_cs0n(false));
++        ((*ptrs).flash_flush_cache)();
++        ((*ptrs).flash_enter_cmd_xip)();
++        if received == 4 { (1 << 31) | (id & 0x00ff_ffff) } else { 0 }
++    }
++
+     #[cfg(feature = "rp2040")]
+     unsafe fn read_flash(cmd_addr: &[u8], dummy_len: u32, out: &mut [u8], ptrs: *const FlashFunctionPointers) {
+         read_flash_inner(
+@@ -955,8 +1068,45 @@ pub(crate) unsafe fn in_ram(operation: impl FnOnce()) -> Result<(), Error> {
+         // Wait for completion of any background reads
+         while pac::XIP_CTRL.stream_ctr().read().0 > 0 {}
+ 
++        // LittleDOʳS LFS-7.1: ported from embassy-rs/embassy `main`
++        // (embassy-rp/src/flash.rs `in_ram`, see pico-sdk#1983). The boot
++        // ROM's `flash_exit_xip` resets QMI window 1 (CS1, e.g. PSRAM), so
++        // its timing and command formats are saved here and restored after
++        // the operation.
++        #[cfg(feature = "_rp235x")]
++        let qmi_m1 = {
++            let m = pac::QMI.mem(1);
++            (m.timing().read(), m.rfmt().read(), m.rcmd().read(), m.wfmt().read(), m.wcmd().read())
++        };
++        // RP2350-E11: before the ROM flushes the XIP cache, clean every line
++        // by set/way so that no dirty line (e.g. a write through window 1)
++        // is lost. 16 KiB cache, 8-byte lines: 2048 maintenance writes to
++        // the clean-by-set/way alias (+1) of the maintenance window.
++        #[cfg(feature = "_rp235x")]
++        {
++            const MAINT_BASE: usize = 0x1BFF_C000;
++            let mut i: usize = 0;
++            while i < 2048 {
++                let addr = MAINT_BASE + (i * 8) + 1;
++                core::ptr::write_volatile(addr as *mut u8, 0);
++                i += 1;
++            }
++            core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
++        }
++
+         // Run our flash operation in RAM
+         operation();
++
++        #[cfg(feature = "_rp235x")]
++        {
++            let m = pac::QMI.mem(1);
++            m.timing().write_value(qmi_m1.0);
++            m.rfmt().write_value(qmi_m1.1);
++            m.rcmd().write_value(qmi_m1.2);
++            m.wfmt().write_value(qmi_m1.3);
++            m.wcmd().write_value(qmi_m1.4);
++            core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
++        }
+     });
+ 
+     // Resume CORE1 execution
+diff --git a/src/multicore.rs b/src/multicore.rs
+index 75551e7..8d444ee 100644
+--- a/src/multicore.rs
++++ b/src/multicore.rs
+@@ -158,6 +158,19 @@ unsafe fn SIO_IRQ_PROC1() {
+ 
+ #[cfg(all(feature = "rt", feature = "_rp235x"))]
+ #[interrupt]
++// LittleDOʳS LFS-7.1 (U1): placed in SRAM. While Core 0 runs a flash
++// operation through `flash::in_ram`, Core 1 waits inside this handler, and
++// Core 0 turns XIP off. If the handler stayed in flash, Core 1's next
++// instruction fetch would hit the disabled XIP window.
++// SAFETY: `.data.ram_func` is the section the HAL already uses for its
++// flash helpers (`flash::ram_helpers`). cortex-m-rt's startup copies it to
++// SRAM with `.data`, before any interrupt is enabled. The handler only
++// touches SIO registers and the NVIC, and uses PRIMASK, WFE and SEV. It
++// calls nothing and has no literal pool: the constants are built with
++// movw/movt, so it executes and reads no flash. LittleDOʳS
++// `scripts/lfs7/core1_pause_check.py` verifies all of this on every
++// release ELF.
++#[unsafe(link_section = ".data.ram_func")]
+ unsafe fn SIO_IRQ_FIFO() {
+     let sio = pac::SIO;
+     // Clear IRQ
+@@ -186,6 +199,12 @@ unsafe fn SIO_IRQ_FIFO() {
+     }
+ }
+ 
++/// LittleDOʳS LFS-7.1: true when the Core 1 pause handler (the FIFO IRQ that
++/// [`pause_core1`] raises) is linked into SRAM, so Core 1 can stay paused
++/// while XIP is off. Only the RP2350 handler is moved (U1); the RP2040
++/// handler is unchanged and in flash.
++pub const PAUSE_HANDLER_IN_RAM: bool = cfg!(all(feature = "rt", feature = "_rp235x"));
++
+ /// Spawn a function on this core
+ pub fn spawn_core1<F, const SIZE: usize>(_core1: Peri<'static, CORE1>, stack: &'static mut Stack<SIZE>, entry: F)
+ where

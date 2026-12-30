@@ -1,0 +1,302 @@
+diff --git a/src/metadata.rs b/src/metadata.rs
+index 98f9990..8dbf3ca 100644
+--- a/src/metadata.rs
++++ b/src/metadata.rs
+@@ -362,12 +362,11 @@ impl MetadataPair {
+         // choose whether to lookup one name, count entries, or collect a public
+         // listing. The temporary id map is bounded by one metadata pair's log,
+         // not the whole filesystem image.
+-        for (id, rec) in self.file_builders()? {
+-            if let Some(file) = FileRecord::from_builder(id, rec) {
+-                visitor(id, file)?;
+-            }
+-        }
+-        Ok(())
++        // LittleDOrS size patch: one log fold serves both record shapes. The
++        // owned record is the borrowed record with every attribute, copied.
++        self.fold_borrowed_dir(AttrSelection::All, |id, file| {
++            visitor(id, file.to_owned_record()?)
++        })
+     }
+ 
+     fn fold_borrowed_dir<'a, F>(&'a self, attrs: AttrSelection, mut visitor: F) -> Result<()>
+@@ -382,94 +381,20 @@ impl MetadataPair {
+         Ok(())
+     }
+ 
+-    fn file_builders(&self) -> Result<BTreeMap<u16, FileRecordBuilder>> {
+-        // This folds a committed metadata log into directory entries. The
+-        // create/delete tags model insertion/deletion in an imaginary sorted
+-        // id array, so ids after the affected position must shift.
+-        let mut by_id = BTreeMap::<u16, FileRecordBuilder>::new();
+-        self.visit_entries(|tag, data| {
+-            if tag.type3() == LFS_TYPE_CREATE {
+-                shift_create(&mut by_id, tag.id());
+-                return Ok(());
+-            }
+-            if tag.type3() == LFS_TYPE_DELETE {
+-                by_id.remove(&tag.id());
+-                shift_delete(&mut by_id, tag.id());
+-                return Ok(());
+-            }
+-            if tag.id() == 0x3ff {
+-                return Ok(());
+-            }
+-
+-            let rec = by_id.entry(tag.id()).or_default();
+-            match tag.type3() {
+-                LFS_TYPE_REG => {
+-                    // NAME tags use the low type values for file kind. The
+-                    // payload is the file name, not file contents.
+-                    rec.ty = Some(FileType::File);
+-                    rec.name = Some(string_from_ascii(data)?);
+-                }
+-                LFS_TYPE_DIR => {
+-                    rec.ty = Some(FileType::Dir);
+-                    rec.name = Some(string_from_ascii(data)?);
+-                }
+-                LFS_TYPE_INLINESTRUCT => {
+-                    // Small files live directly in metadata. This is why
+-                    // reading the metadata pair is enough to read many files.
+-                    rec.data = Some(FileData::Inline(data.to_vec()));
+-                }
+-                LFS_TYPE_CTZSTRUCT => {
+-                    // Larger files are represented by the CTZ head block plus
+-                    // total file size. The actual block walking is in fs.rs.
+-                    if data.len() != 8 {
+-                        return Err(Error::Corrupt);
+-                    }
+-                    rec.data = Some(FileData::Ctz {
+-                        head: le32(&data[0..4])?,
+-                        size: le32(&data[4..8])?,
+-                    });
+-                }
+-                LFS_TYPE_DIRSTRUCT => {
+-                    // Directories point at another metadata pair. That pair may
+-                    // itself have hardtail links if the directory was split.
+-                    if data.len() != 8 {
+-                        return Err(Error::Corrupt);
+-                    }
+-                    rec.data = Some(FileData::Directory([
+-                        le32(&data[0..4])?,
+-                        le32(&data[4..8])?,
+-                    ]));
+-                }
+-                ty if (LFS_TYPE_USERATTR..LFS_TYPE_CREATE).contains(&ty) => {
+-                    // User attributes are type 0x300 + user-supplied attr id.
+-                    // They supersede by id just like file structs.
+-                    let attr_type = (ty - LFS_TYPE_USERATTR) as u8;
+-                    if tag.is_delete() {
+-                        rec.attrs.remove(&attr_type);
+-                    } else {
+-                        rec.attrs.insert(attr_type, data.to_vec());
+-                    }
+-                }
+-                _ => {}
+-            }
+-            Ok(())
+-        })?;
+-
+-        Ok(by_id)
+-    }
+-
+     fn borrowed_file_builders<'a>(
+         &'a self,
+         attrs: AttrSelection,
+-    ) -> Result<BTreeMap<u16, BorrowedFileRecordBuilder<'a>>> {
+-        let mut by_id = BTreeMap::<u16, BorrowedFileRecordBuilder<'a>>::new();
++    ) -> Result<Vec<(u16, BorrowedFileRecordBuilder<'a>)>> {
++        // LittleDOrS size patch: a Vec sorted by id in place of the BTreeMap.
++        // Same keys, same order, same shifts; one pair's log is short.
++        let mut by_id = Vec::<(u16, BorrowedFileRecordBuilder<'a>)>::new();
+         self.visit_entries(|tag, data| {
+             if tag.type3() == LFS_TYPE_CREATE {
+                 shift_create_borrowed(&mut by_id, tag.id());
+                 return Ok(());
+             }
+             if tag.type3() == LFS_TYPE_DELETE {
+-                by_id.remove(&tag.id());
++                by_id.retain(|(key, _)| *key != tag.id());
+                 shift_delete_borrowed(&mut by_id, tag.id());
+                 return Ok(());
+             }
+@@ -477,7 +402,14 @@ impl MetadataPair {
+                 return Ok(());
+             }
+ 
+-            let rec = by_id.entry(tag.id()).or_default();
++            let at = match by_id.binary_search_by_key(&tag.id(), |(key, _)| *key) {
++                Ok(at) => at,
++                Err(at) => {
++                    by_id.insert(at, (tag.id(), BorrowedFileRecordBuilder::default()));
++                    at
++                }
++            };
++            let rec = &mut by_id[at].1;
+             match tag.type3() {
+                 LFS_TYPE_REG => {
+                     validate_ascii(data)?;
+@@ -753,20 +685,6 @@ pub(crate) struct FileRecord {
+ }
+ 
+ impl FileRecord {
+-    fn from_builder(id: u16, rec: FileRecordBuilder) -> Option<Self> {
+-        let (Some(name), Some(ty)) = (rec.name, rec.ty) else {
+-            return None;
+-        };
+-        let data = rec.data.unwrap_or_else(|| FileData::Inline(Vec::new()));
+-        Some(Self {
+-            id,
+-            name,
+-            ty,
+-            data,
+-            attrs: rec.attrs,
+-        })
+-    }
+-
+     /// Converts the internal semantic record into the public `DirEntry` shape.
+     /// Directory sizes are reported as zero to match littlefs's public stat
+     /// behavior.
+@@ -784,18 +702,36 @@ impl FileRecord {
+     }
+ }
+ 
++/// LittleDOrS size patch: the user attributes of one borrowed record, a Vec
++/// kept sorted by type in place of a BTreeMap (at most 256 entries, usually 0).
+ #[derive(Debug, Default, Clone)]
+-struct FileRecordBuilder {
+-    name: Option<String>,
+-    ty: Option<FileType>,
+-    data: Option<FileData>,
+-    attrs: BTreeMap<u8, Vec<u8>>,
++struct AttrList<'a>(Vec<(u8, &'a [u8])>);
++
++impl<'a> AttrList<'a> {
++    fn get(&self, attr_type: &u8) -> Option<&&'a [u8]> {
++        let at = self.0.binary_search_by_key(attr_type, |(key, _)| *key).ok()?;
++        Some(&self.0[at].1)
++    }
++
++    fn insert(&mut self, attr_type: u8, data: &'a [u8]) {
++        match self.0.binary_search_by_key(&attr_type, |(key, _)| *key) {
++            Ok(at) => self.0[at].1 = data,
++            Err(at) => self.0.insert(at, (attr_type, data)),
++        }
++    }
++
++    fn remove(&mut self, attr_type: &u8) {
++        if let Ok(at) = self.0.binary_search_by_key(attr_type, |(key, _)| *key) {
++            self.0.remove(at);
++        }
++    }
+ }
+ 
+ #[derive(Debug, Clone, Copy)]
+ enum AttrSelection {
+     None,
+     One(u8),
++    All,
+ }
+ 
+ impl AttrSelection {
+@@ -803,6 +739,7 @@ impl AttrSelection {
+         match self {
+             Self::None => false,
+             Self::One(want) => want == attr_type,
++            Self::All => true,
+         }
+     }
+ }
+@@ -812,7 +749,7 @@ struct BorrowedFileRecordBuilder<'a> {
+     name: Option<&'a [u8]>,
+     ty: Option<FileType>,
+     data: Option<BorrowedFileData<'a>>,
+-    attrs: BTreeMap<u8, &'a [u8]>,
++    attrs: AttrList<'a>,
+ }
+ 
+ #[derive(Debug, Clone)]
+@@ -821,7 +758,7 @@ struct BorrowedFileRecord<'a> {
+     name: &'a [u8],
+     ty: FileType,
+     data: BorrowedFileData<'a>,
+-    attrs: BTreeMap<u8, &'a [u8]>,
++    attrs: AttrList<'a>,
+ }
+ 
+ impl<'a> BorrowedFileRecord<'a> {
+@@ -841,16 +778,18 @@ impl<'a> BorrowedFileRecord<'a> {
+     }
+ 
+     fn to_owned_record(&self) -> Result<FileRecord> {
++        // LittleDOrS size patch: the keys are already sorted and unique, so
++        // insert them one by one instead of collect() (which sorts).
++        let mut attrs = BTreeMap::new();
++        for (attr_type, data) in &self.attrs.0 {
++            attrs.insert(*attr_type, data.to_vec());
++        }
+         Ok(FileRecord {
+             id: self.id,
+             name: string_from_ascii(self.name)?,
+             ty: self.ty.clone(),
+             data: self.data.to_owned(),
+-            attrs: self
+-                .attrs
+-                .iter()
+-                .map(|(attr_type, data)| (*attr_type, data.to_vec()))
+-                .collect(),
++            attrs,
+         })
+     }
+ 
+@@ -901,42 +840,17 @@ impl BorrowedFileData<'_> {
+     }
+ }
+ 
+-fn shift_create(map: &mut BTreeMap<u16, FileRecordBuilder>, id: u16) {
+-    // CREATE inserts a new id position. Existing ids at or after that position
+-    // move up by one.
+-    let keys: Vec<_> = map.keys().copied().filter(|key| *key >= id).collect();
+-    for key in keys.into_iter().rev() {
+-        if let Some(value) = map.remove(&key) {
+-            map.insert(key + 1, value);
+-        }
+-    }
+-}
+-
+-fn shift_create_borrowed<'a>(map: &mut BTreeMap<u16, BorrowedFileRecordBuilder<'a>>, id: u16) {
+-    let keys: Vec<_> = map.keys().copied().filter(|key| *key >= id).collect();
+-    for key in keys.into_iter().rev() {
+-        if let Some(value) = map.remove(&key) {
+-            map.insert(key + 1, value);
+-        }
++fn shift_create_borrowed<'a>(map: &mut [(u16, BorrowedFileRecordBuilder<'a>)], id: u16) {
++    // Ids at or after the created position move up by one (order is kept).
++    for (key, _) in map.iter_mut().filter(|(key, _)| *key >= id) {
++        *key += 1;
+     }
+ }
+ 
+-fn shift_delete(map: &mut BTreeMap<u16, FileRecordBuilder>, id: u16) {
+-    // DELETE removes an id position. Later ids move down by one.
+-    let keys: Vec<_> = map.keys().copied().filter(|key| *key > id).collect();
+-    for key in keys {
+-        if let Some(value) = map.remove(&key) {
+-            map.insert(key - 1, value);
+-        }
+-    }
+-}
+-
+-fn shift_delete_borrowed<'a>(map: &mut BTreeMap<u16, BorrowedFileRecordBuilder<'a>>, id: u16) {
+-    let keys: Vec<_> = map.keys().copied().filter(|key| *key > id).collect();
+-    for key in keys {
+-        if let Some(value) = map.remove(&key) {
+-            map.insert(key - 1, value);
+-        }
++fn shift_delete_borrowed<'a>(map: &mut [(u16, BorrowedFileRecordBuilder<'a>)], id: u16) {
++    // Ids after the deleted position move down by one (order is kept).
++    for (key, _) in map.iter_mut().filter(|(key, _)| *key > id) {
++        *key -= 1;
+     }
+ }
+ 

@@ -1,0 +1,28 @@
+[package]
+name = "littlecore-float"
+description = "Allocation-free IEEE 754 decimal parsing and formatting"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT AND BSL-1.0"
+repository = "https://github.com/siska-tech/littlecore"
+homepage = "https://github.com/siska-tech/littlecore"
+documentation = "https://docs.rs/littlecore-float"
+keywords = ["embedded","decimal","float","no-alloc","parsing"]
+categories = ["embedded", "no-std"]
+include = ["src/**", "tests/**", "examples/**", "LICENSE", "README.md", "THIRD-PARTY-LICENSES", "LICENSE-BOOST"]
+readme = "README.md"
+
+[dependencies]
+littlecore-pow5 = { path = "../littlecore-pow5-0.1.0", version = "0.1.0" }
+
+[features]
+default = ["format-precision"]
+format = []
+format-precision = ["format"]
+format-fast-integer = ["format"]
+parse-long = []
+raw-table = ["littlecore-pow5/raw-table"]
+
+# Not a member of any workspace around it.
+[workspace]

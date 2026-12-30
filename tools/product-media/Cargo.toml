@@ -1,0 +1,27 @@
+# APP-16: add the standard applications to an already qualified system
+# LittleFS image, with the same littlefs2-rust (vendored, APP-13 patch) as the
+# product Core. Host tool only; not a workspace member; nothing is flashed.
+#   cargo run --release --offline -- inspect IMAGE
+#   cargo run --release --offline -- install BASE OUT [--file SRC DEST]... [--delete PATH]...
+#       [--immutable FILE]... [--config-line LINE]...
+#   cargo run --release --offline -- extract IMAGE PATH OUT
+#   cargo run --release --offline -- window IMAGE OUT
+#   cargo run --release --offline -- check-config IMAGE CORE_ELF
+[package]
+name = "product-media"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+littlefs2-rust = "=0.1.1"
+# app-lifecycle only so check-config can parse HOME= exactly as the product Core.
+littledors-runtime = { path = "../../crates/littledors-runtime", features = ["app-lifecycle"] }
+littledors-storage = { path = "../../crates/littledors-storage" }
+
+# The same vendored littlefs2-rust as the product Core (APP-13), also for
+# littledors-storage.
+[patch.crates-io]
+littlefs2-rust = { path = "../../vendor/littlefs2-rust-0.1.1" }

@@ -1,0 +1,9 @@
+name=LittleSorcery
+name.ja=リトルソーサリー
+short=Sorcery
+short.ja=ソーサリー
+category=games
+desc=Explore the forgotten sanctuary
+desc.ja=忘れられた聖域を探索しよう
+version=0.1.0
+icon=game

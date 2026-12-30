@@ -1,0 +1,94 @@
+[package]
+name = "littledors-pico2"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[features]
+# The default retains the legacy read-only root. For LITTLEFS.XSV in the
+# 256 KiB Core layout, use `--no-default-features --features firmware
+# --profile pico2-rw` and follow the RP2350 flash qualification handoff.
+default = ["legacy-ro-mount"]
+firmware = []
+general-xsv-8 = ["littledors-runtime/general-xsv-8"]
+general-xsv-16 = ["littledors-runtime/general-xsv-16"]
+stage1-sd = ["picocalc", "general-xsv-8", "legacy-ro-mount", "littledors-storage/sd-block-write", "littledors-storage/sd-fat-write"]
+stage1-upload = ["stage1-sd", "usbfile-on-demand", "remote-maintenance", "foreground-wait", "dep:sha2-const-stable"]
+imjp-extended = []
+stage4b-ime = ["stage1-sd", "imjp-extended", "littledors-storage/sd-streaming"]
+stage4d-storage = ["stage4b-ime"]
+stage4d-spi-sweep = ["stage4d-storage"]
+stage4d-event-worker = ["stage4d-storage"]
+stage4e-telemetry = ["littledors-storage/stage4e-telemetry"]
+remote-maintenance = ["embassy-usb/max-interface-count-5"]
+# Bench-only boot policy for the 256 KiB PicoCalc GENERAL qualification.
+maintenance-safe-first = ["remote-maintenance", "picocalc", "foreground-wait", "immutable-assets", "usbfile-on-demand", "legacy-ro-mount"]
+littlefs-rc2 = ["littledors-storage/littlefs-rc2"]
+usbfile = ["embassy-usb/max-interface-count-5"]
+usbfile-on-demand = ["usbfile"]
+usbfile-qualification = ["usbfile-on-demand"]
+independent-littlefs = ["littledors-storage/independent-littlefs"]
+independent-lfs-qualification = ["independent-littlefs"]
+independent-lfs-xip = ["independent-littlefs"]
+independent-lfs-release-fault = ["independent-lfs-xip", "independent-lfs-qualification"]
+interactive-console = []
+# Application lifecycle: CONFIG.SYS HOME=, launch ABI 0x0016_xxxx (off in frozen Cores).
+app-lifecycle = ["picocalc", "foreground-wait", "littledors-runtime/app-lifecycle"]
+foreground-wait = ["interactive-console"]
+immutable-assets = []
+# LFS-6 D8 switch-back: mount the XIP volume with the old read-only
+# littlefs2-rust root instead of the LITTLEFS.XSV service.
+legacy-ro-mount = ["littledors-storage/image-root"]
+# LFS-6.1 WP-01 (ADR 0010): 512 KiB Core development layout. The linker
+# FLASH region and the LittleFS partition (384 x 4 KiB at 0x80000) come
+# from the one table in littledors-storage/src/flash_layout.rs.
+core-512k = ["littledors-storage/flash-layout-512k"]
+picocalc = ["display-shell"]
+kagura-display = ["display-shell"]
+display-shell = ["console-integration"]
+heap-profile = []
+device-reference = []
+console-reference = []
+console-integration = []
+hd-host-legacy = []
+# M4.6: PicoCalc onboard QPI PSRAM (GP2-5, CS GP20, SCK GP21) on PIO1.
+psram-pio = ["picocalc"]
+# Phase 11 M1.5 experiments (off for all frozen product profiles and Phase 9.5 Cores).
+experimental-monotonic = []
+experimental-net-abi = ["experimental-monotonic"]
+
+[lints.rust]
+# Shared source contains the opt-in XIAO profiles; Pico 2 exposes neither.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("pico-w-hw", "kagura-dev", "pio-usb-host", "psram-spi", "display-reference", "display-shell", "experimental-rp2040-xip", "experimental-monotonic", "experimental-net-abi"))'] }
+
+[lib]
+path = "../rp2040/src/lib.rs"
+
+[[bin]]
+name = "littledors-pico2"
+path = "src/main.rs"
+required-features = ["firmware"]
+test = false
+bench = false
+
+[target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
+cortex-m-rt = "0.7.5"
+critical-section = "1.2"
+littledors-runtime = { path = "../../crates/littledors-runtime" }
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+littledors-storage = { path = "../../crates/littledors-storage", default-features = false }
+littledors-usb = { path = "../../crates/littledors-usb" }
+sha2-const-stable = { version = "=0.1.0", optional = true }
+littledors-xlink = { path = "../../crates/littledors-xlink" }
+cortex-m = "0.7"
+embassy-executor = "=0.10.0"
+embassy-futures = "0.1.2"
+embassy-sync = "=0.8.0"
+embassy-rp = { version = "=0.10.0", features = ["rp235xa", "time-driver", "critical-section-impl", "executor-thread", "unstable-pac"] }
+embassy-time = "=0.5.1"
+embassy-usb = { version = "=0.6.0", default-features = false }
+panic-halt = "1.0.0"
+
+

@@ -1,0 +1,9 @@
+name=Storage sample
+name.ja=保存サンプル
+short=Storage
+short.ja=保存
+category=other
+desc=A number kept on the SD card
+desc.ja=SD カードに残る数
+version=0.1.0
+icon=files

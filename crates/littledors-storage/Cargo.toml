@@ -1,0 +1,44 @@
+[package]
+name = "littledors-storage"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[features]
+default = ["image-root"]
+# The read-only littlefs2-rust image root (host tools and tests, and the
+# firmware's `legacy-ro-mount` switch-back). LFS-6 firmware builds without it.
+image-root = []
+independent-littlefs = []
+littlefs-rc2 = ["dep:littlefs-core-rc2", "dep:littlefs-embassy-rc2"]
+# LFS-6.1 WP-01 (ADR 0010): the 512 KiB Core development layout (LittleFS
+# 384 x 4 KiB at 0x80000). Without it: the 256 KiB compatibility layout.
+flash-layout-512k = []
+# Phase 11 experimental 2 MiB Pico W WIRELESS layout (Core 256K / LittleFS 1,280K / Meta+XIP+FW 512K).
+flash-layout-wireless-2m = []
+# The board still controls whether a consumer can write.
+sd-block-write = []
+sd-streaming = []
+sd-fat-write = ["dep:fatfs"]
+stage4e-telemetry = []
+
+[dependencies]
+littlefs2-rust = { version = "=0.1.1", default-features = false }
+# The product layer owns IPC, the VFS and the Flash Arbiter.
+littlecore-littlefs-core.workspace = true
+littlecore-littlefs-embassy.workspace = true
+littlefs-core-rc2 = { workspace = true, optional = true }
+littlefs-embassy-rc2 = { workspace = true, optional = true }
+embassy-sync = "=0.8.0"
+fatfs = { package = "starry-fatfs", version = "=0.4.1-preview.2", default-features = false, features = ["lfn", "unicode"], optional = true }
+
+# Host builds (the image tool, tests) need a critical-section implementation
+# for embassy-sync; firmware gets it from the HAL.
+[target.'cfg(not(target_os = "none"))'.dependencies]
+critical-section = { version = "1.2", features = ["std"] }
+
+[dev-dependencies]
+embassy-futures = "0.1.2"
+critical-section = { version = "1.2", features = ["std"] }

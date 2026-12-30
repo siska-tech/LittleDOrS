@@ -1,0 +1,14 @@
+[package]
+name = "gui-sample"
+description = "A window application on the framework of the standard apps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+stdapps = { path = "../../../apps/stdapps" }
+littledors-gui = { path = "../../../crates/littledors-gui", features = ["ldf1", "sdk-display"] }
+
+[dev-dependencies]
+host-sim = { path = "../../../apps/host-sim" }

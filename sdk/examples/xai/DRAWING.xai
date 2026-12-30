@@ -1,0 +1,9 @@
+name=Drawing sample
+name.ja=描画サンプル
+short=Drawing
+short.ja=描画
+category=other
+desc=Lines, circles, sprites, colours
+desc.ja=線、円、スプライト、色
+version=0.1.0
+icon=graphics

@@ -1,0 +1,21 @@
+[package]
+name = "littlecore-littlefs-embassy"
+version = "0.2.0-rc.2"
+edition = "2021"
+rust-version = "1.99"
+description = "Fixed-capacity LittleFS service and serial NOR adapters for Embassy"
+license = "BSD-3-Clause"
+repository = "https://github.com/siska-tech/littlecore-littlefs"
+documentation = "https://docs.rs/littlecore-littlefs-embassy"
+readme = "README.md"
+keywords = ["littlefs", "embedded", "flash", "embassy"]
+categories = ["embedded", "filesystem", "no-std"]
+include = ["src/**", "tests/**", "examples/**", "README.md", "LICENSE*"]
+
+[dependencies]
+littlecore-littlefs-core = { version = "0.2.0-rc.2", path = "../littlefs-core", features = ["bounded-rw"] }
+embassy-sync = "0.8"
+
+[dev-dependencies]
+embassy-futures = "0.1.2"
+critical-section = { version = "1.2", features = ["std"] }

@@ -1,0 +1,18 @@
+[package]
+name = "littlevanguard-sim"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+littlevanguard = { path = ".." }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+

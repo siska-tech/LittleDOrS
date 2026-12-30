@@ -1,0 +1,9 @@
+name=Game template
+name.ja=ゲームのひな形
+short=Template
+short.ja=ひな形
+category=games
+desc=The start of your own game
+desc.ja=自分のゲームの出発点
+version=0.1.0
+icon=game

@@ -1,0 +1,10 @@
+[package]
+name = "samples"
+description = "LittleDOrS samples: drawing, input, audio, storage, a game template and a small game"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+littledors-kit.workspace = true

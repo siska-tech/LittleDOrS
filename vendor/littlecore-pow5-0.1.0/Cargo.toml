@@ -1,0 +1,20 @@
+[package]
+name = "littlecore-pow5"
+description = "Allocation-free, compressed cached powers for binary64 decimal conversion"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/siska-tech/littlecore"
+homepage = "https://github.com/siska-tech/littlecore"
+documentation = "https://docs.rs/littlecore-pow5"
+keywords = ["embedded","decimal","float","no-alloc","compression"]
+categories = ["embedded", "no-std"]
+include = ["src/**", "tests/**", "examples/**", "LICENSE", "README.md", "THIRD-PARTY-LICENSES"]
+readme = "README.md"
+
+[features]
+raw-table = []
+
+# Not a member of any workspace around it.
+[workspace]
