@@ -65,6 +65,8 @@ pub struct MemFs {
     /// Polls before an asynchronous mutation completes (0 = synchronous).
     pub delay: u32,
     pub now: u64,
+    /// Milliseconds that a directory entry or an open of the card takes.
+    pub lag: u64,
     pub emitted: Vec<String>,
     /// Fail the next mutation with this status (fault injection).
     pub fail_next: Option<i32>,
@@ -144,6 +146,7 @@ impl MemFs {
             locked: false,
             delay: 0,
             now: 0,
+            lag: 0,
             emitted: Vec::new(),
             fail_next: None,
             mutations: 0,
@@ -355,6 +358,9 @@ impl System for MemFs {
 
     fn read_dir(&mut self, path: &str, index: u32) -> Result<Option<Entry>, i32> {
         self.calls += 1;
+        if path.starts_with("/sd") {
+            self.now += self.lag;
+        }
         if !self.nodes.get(path).ok_or(status::NOT_FOUND)?.dir {
             return Err(status::INVALID);
         }

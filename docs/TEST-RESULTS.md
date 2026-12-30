@@ -1,4 +1,4 @@
-# Test results of 0.1.0
+# Test results of 0.1.1
 
 Three kinds of evidence, never mixed:
 
@@ -11,6 +11,37 @@ Three kinds of evidence, never mixed:
 
 `PASS`, `FAIL`, `NOT RUN` (nobody tried) and `DEFERRED` (left out on purpose) mean
 what they say. A pass in the model is not a pass on hardware.
+
+## What changed in 0.1.1, and what was repeated
+
+0.1.1 changes the home screen (more programs, a full card is read in short steps), one
+letter shape in LittleVanguard, and the version number. The Core is otherwise the same
+as in 0.1.0. Only the lines of this section were done with 0.1.1. **The sections after it
+are the results of 0.1.0** and were not repeated, unless they stand here too.
+
+| Hardware, 0.1.1 | |
+| --- | --- |
+| Flash written by copying the UF2, all 4 MB read back and compared | PASS |
+| `VER`, `MEM` and the list of internal programs over USB | PASS |
+| Left alone for one minute after the start, 19 programs on the card: no restart | PASS |
+| The new home screen as seen on the display: names, icons, pages, keys | NOT RUN |
+| A card with more than 19 programs | NOT RUN |
+| LittleVanguard with the corrected title | NOT RUN |
+| Applications, games, saving, Japanese input | NOT RUN with 0.1.1 |
+
+| Host, 0.1.1 | |
+| --- | --- |
+| All host tests: 91 test programs, 438 tests | PASS |
+
+| Model, 0.1.1, with the release firmware | |
+| --- | --- |
+| Cards with 40, 68 and 113 programs: start, find and run the last one | PASS |
+| LittleVanguard from a card with 68 programs | PASS |
+| Command line, status page, Native Shell, Memory | PASS |
+| Editor, Notes, Sheet, settings: save, close and open again; Organizer: open and leave | PASS |
+| LittleSorcery: three runs, each save replaces the one before | PASS |
+| Japanese and Vietnamese input in the Editor and Notes, with and without the dictionary on the card | PASS |
+| Card pulled out during a save, then put back | PASS |
 
 ## Hardware
 
@@ -41,7 +72,7 @@ what they say. A pass in the model is not a pass on hardware.
 
 ## Left out on purpose (DEFERRED)
 
-LittleDOʳS 0.1.0 is a hobby computer, not an industrial product. These were not
+LittleDOʳS is a hobby computer, not an industrial product. These were not
 done on a real device, and we make no claim about them:
 
 | | |

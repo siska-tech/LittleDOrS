@@ -5,7 +5,7 @@ const HEIGHT: usize = 20;
 type Glyph = [u32; HEIGHT];
 
 // Outlined monoline capitals in a 24×36 design grid.
-const OUTLINES: [&[(i32, i32)]; 27] = [
+const OUTLINES: [&[(i32, i32)]; 28] = [
     &[(2, 34), (12, 1), (22, 34), (-1, -1), (6, 22), (18, 22)],
     &[
         (3, 34),
@@ -176,6 +176,8 @@ const OUTLINES: [&[(i32, i32)]; 27] = [
         (12, 33),
         (13, 34),
     ],
+    // The one digit that a large text needs: "F5".
+    &[(21, 2), (4, 2), (3, 16), (15, 15), (21, 19), (22, 27), (17, 34), (7, 34), (2, 30)],
 ];
 
 const fn on_stroke(points: &[(i32, i32)], x: i32, y: i32) -> bool {
@@ -202,10 +204,10 @@ const fn on_stroke(points: &[(i32, i32)], x: i32, y: i32) -> bool {
     false
 }
 
-const fn coverage() -> [Glyph; 27] {
-    let mut output = [[0; HEIGHT]; 27];
+const fn coverage() -> [Glyph; 28] {
+    let mut output = [[0; HEIGHT]; 28];
     let mut letter = 0;
-    while letter < 27 {
+    while letter < 28 {
         let mut y = 0;
         while y < HEIGHT {
             let mut x = 0;
@@ -226,7 +228,7 @@ const fn coverage() -> [Glyph; 27] {
     }
     output
 }
-static CAPITALS: [Glyph; 27] = coverage();
+static CAPITALS: [Glyph; 28] = coverage();
 
 pub fn advance(height: i16) -> i16 {
     (height * WIDTH as i16 / HEIGHT as i16) + 2
@@ -266,7 +268,7 @@ pub fn row(
         let mask = match byte {
             b'A'..=b'Z' => CAPITALS[(byte - b'A') as usize][source_y],
             b'?' => CAPITALS[26][source_y],
-
+            b'5' => CAPITALS[27][source_y],
             _ => 0,
         };
         if mask == 0 {

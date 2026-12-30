@@ -4,7 +4,7 @@ XLINK is a serial protocol that lets a small host computer use a LittleDOʳS
 board as its disk and input device. It comes from the KAGURA project, a
 6502 computer.
 
-**State in 0.1.0:** the protocol is tested on a PC only. It is not part of the
+**State in 0.1.1:** the protocol is tested on a PC only. It is not part of the
 PicoCalc product, and it has not been tried between two real devices. It is in
 this repository because the code is there and may be useful.
 

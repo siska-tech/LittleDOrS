@@ -97,6 +97,11 @@ impl System for Sys<'_> {
         Ok(Some(Entry::new(name, dir, read_only, size)))
     }
 
+    fn read_name(&mut self, path: &str, index: u32) -> Result<Option<Entry>, i32> {
+        let mut out = [0u8; 8 + stdapps::sys::NAME_MAX];
+        Ok(self.vfs().read_dir(path, index, &mut out)?.map(|(dir, name)| Entry::new(name, dir, false, 0)))
+    }
+
     fn stat(&mut self, path: &str) -> Result<Entry, i32> {
         let m = self.vfs().stat(path)?;
         Ok(Entry::new(path.rsplit('/').next().unwrap_or(""), m.directory, m.read_only, m.size))

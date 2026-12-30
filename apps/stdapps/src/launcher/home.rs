@@ -582,9 +582,14 @@ impl Launcher {
         };
         // Page dots: shape and colour.
         let per = self.shape().2;
-        let pages = if self.overlay.is_some() || self.view == View::List { 1 } else { self.grid_len.div_ceil(per).clamp(1, 8) };
+        let pages = if self.overlay.is_some() || self.view == View::List { 1 } else { self.grid_len.div_ceil(per).max(1) };
         let mut limit = 314;
-        if pages > 1 {
+        if pages > 8 {
+            // Too many for dots.
+            let at = Buf::<8>::format(format_args!("{}/{pages}", self.page_start() / per + 1));
+            limit -= cv.ui.width(at.as_str()) + 6;
+            cv.right(314, KEYS_Y, at.as_str(), s.accent);
+        } else if pages > 1 {
             limit -= pages as i16 * 9 + 4;
             for k in 0..pages {
                 let c = if k == self.page_start() / per { s.accent } else { s.off };

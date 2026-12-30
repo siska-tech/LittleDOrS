@@ -50,16 +50,15 @@ use crate::{App, Damage, Effect};
 use crate::strings;
 use crate::ui::{self, Common, Ctx, Key, Lang, LineEdit, ListState};
 use littledors_gui::render::{PixelBuffer, Rect};
-use manifest::{IconRef, Manifest};
+use manifest::{IconRef, Manifest, Sidecar};
 
 pub const VERSION: &str = "2.0.0-rc.1";
-pub const MAX_APPS: usize = 32;
+/// Apps in the list. An index fits in a byte.
+pub const MAX_APPS: usize = 128;
 /// View, selections, favorites and recent apps (one small text file).
 pub const STATE_PATH: &str = "/etc/sysmgr.cfg";
 pub const RECENT: usize = 5;
 pub const FAVORITES: usize = 8;
-/// Sidecar manifests kept in RAM (fixed pool; further ones are ignored).
-pub const MANIFESTS: usize = 16;
 /// SD apps live here, mirroring /bin.
 pub const SD_BIN: &str = "/sd/bin";
 /// Grid capacity: every app plus the built-in System tiles.
@@ -320,7 +319,8 @@ struct Entry {
     sd: bool,
     category: Category,
     known: Option<u8>,
-    manifest: Option<u8>,
+    /// Where its sidecar starts in the pool.
+    manifest: Option<u16>,
     /// Seen in the directory: the app itself, its sidecar, its title art.
     xap: bool,
     xai: bool,
@@ -423,7 +423,9 @@ struct Settings {
 pub struct Launcher {
     apps: [Option<Entry>; MAX_APPS],
     count: usize,
-    manifests: [Option<Manifest>; MANIFESTS],
+    /// The sidecars, one after the other ([Sidecar::pack]).
+    manifests: [u8; manifest::POOL],
+    manifests_len: usize,
     view: View,
     grid: [Tile; TILES],
     grid_len: usize,
@@ -485,6 +487,9 @@ pub struct Launcher {
     /// The selected app left with its card: `want` still names it, and Enter
     /// must not start the neighbour that took its place on screen.
     lost: bool,
+    /// Entries of `apps` in use; those from `count` on are not shown yet.
+    seen: usize,
+    walk: Walk,
     set: Set,
     /// `set` as the saved state had it: a value that went back to its
     /// default must still be written over it.
@@ -495,6 +500,32 @@ pub struct Launcher {
     guard: Guard,
     saver: Saver,
     sound: sound::Sound,
+}
+
+/// How long one STEP reads the card: at the start, where the picture waits for
+/// it, and later, where keys do.
+const FIRST_WALK_MS: u64 = 400;
+const WALK_MS: u64 = 40;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Names,
+    Headers,
+    Sidecars,
+    Done,
+}
+
+/// Where the reading of a program folder is.
+#[derive(Clone, Copy)]
+struct Walk {
+    step: Step,
+    at: u16,
+    kept: u16,
+}
+
+impl Walk {
+    const START: Self = Self { step: Step::Names, at: 0, kept: 0 };
+    const DONE: Self = Self { step: Step::Done, at: 0, kept: 0 };
 }
 
 impl Default for Launcher {
@@ -508,7 +539,8 @@ impl Launcher {
         Self {
             apps: [None; MAX_APPS],
             count: 0,
-            manifests: [None; MANIFESTS],
+            manifests: [0; manifest::POOL],
+            manifests_len: 0,
             view: View::Home,
             grid: [Tile::Status; TILES],
             grid_len: 0,
@@ -550,6 +582,8 @@ impl Launcher {
             lifecycle: false,
             touched: false,
             lost: false,
+            seen: 0,
+            walk: Walk::DONE,
             set: Set::DEFAULT,
             stored: Set::DEFAULT,
             art: Art::new(),
@@ -636,7 +670,7 @@ impl Launcher {
             self.remember();
         }
         self.sd = Some(sd);
-        self.scan(sys);
+        let all = self.scan(sys);
         if sd && self.on_card && self.job.is_none() && self.due == 0 && crate::prefs::sum(self.state_text(CHUNK).as_str()) == self.kept {
             // The settings came with the card; nothing here is newer.
             let (view, tab, want) = (self.view, self.tab, self.want);
@@ -645,11 +679,31 @@ impl Launcher {
                 (self.view, self.tab, self.want) = (view, tab, want);
             }
         }
+        self.relist(all);
+        true
+    }
+
+    /// The rest of a long card has been read: show its apps.
+    fn card_read(&mut self, sys: &mut dyn System) {
+        if self.touched && !self.lost {
+            self.remember();
+        }
+        self.art_due = true;
+        self.art.reset(sys);
+        self.relist(true);
+    }
+
+    /// The list of apps changed. `all`: no more of them are being read, so
+    /// an app that is missing is gone.
+    fn relist(&mut self, all: bool) {
         if matches!(self.overlay, Some(Overlay::Detail(_))) {
             // The app it describes may be gone or have another index.
             self.overlay = None;
         }
         self.rebuild();
+        if !all {
+            return;
+        }
         let want = self.want[self.view as usize];
         let lost = self.touched && !want.is_empty() && self.selected_key().as_str() != want.as_str();
         if lost {
@@ -661,7 +715,6 @@ impl Launcher {
         if self.locked && self.message.is_none() {
             self.message = Some(S::CheckCard);
         }
-        true
     }
 
     /// Where settings go, and whether they can go there now.
@@ -674,61 +727,106 @@ impl Launcher {
         self.locked = self.info.profile == Some("GENERAL") && sys.stat("/sd").is_ok_and(|e| e.dir && e.read_only);
     }
 
-    fn scan(&mut self, sys: &mut dyn System) {
+    /// List the apps. The internal ones are complete on return. The Core walks
+    /// a directory from its start for each entry, so a full card takes seconds,
+    /// and one STEP must end within the 2 s of the watchdog: false = the card's
+    /// apps are still being read, [Self::walk] goes on.
+    fn scan(&mut self, sys: &mut dyn System) -> bool {
         self.art_due = true;
         self.art.reset(sys);
-        self.count = 0;
+        (self.count, self.seen, self.manifests_len) = (0, 0, 0);
         (self.sd_apps, self.sd_rejected, self.sd_shadowed) = (0, 0, 0);
-        for (root, sd) in [("/bin", false), (SD_BIN, true)] {
-            if sd && self.sd != Some(true) {
-                continue;
-            }
-            let mut index = 0;
-            loop {
-                let entry = match sys.read_dir(root, index) {
-                    Ok(Some(e)) => e,
-                    Ok(None) => break,
-                    // A card without /sd/bin, or one pulled mid-scan, only
-                    // ends the SD part; /bin is unaffected.
-                    Err(_) => {
-                        self.error |= !sd;
-                        break;
-                    }
-                };
-                index += 1;
-                if !entry.dir {
-                    self.see(&Buf::format(format_args!("{}", LowerAscii(entry.name()))), sd);
-                }
+        self.walk = Walk::START;
+        while !self.walk_one(sys, false) {}
+        self.settle();
+        self.walk = if self.sd == Some(true) { Walk::START } else { Walk::DONE };
+        self.walk(sys, FIRST_WALK_MS)
+    }
+
+    /// Go on with the card for about `ms`; true once its apps are listed.
+    #[inline(never)]
+    fn walk(&mut self, sys: &mut dyn System, ms: u64) -> bool {
+        let start = sys.now_ms();
+        while self.walk.step != Step::Done {
+            if self.walk_one(sys, true) {
+                self.settle();
+            } else if sys.now_ms().saturating_sub(start) >= ms {
+                return false;
             }
         }
-        // Keep what has an app; a card's app must not shadow an internal one
-        // and must name an app for this ABI.
-        let mut n = 0;
-        for i in 0..self.count {
-            let Some(e) = self.apps[i].filter(|e| e.xap) else { continue };
-            if e.sd {
-                if self.apps[..n].iter().flatten().any(|a| !a.sd && a.file.as_str() == e.file.as_str()) {
-                    self.sd_shadowed = self.sd_shadowed.saturating_add(1);
-                    continue;
+        true
+    }
+
+    // Frames of their own: the stack of one step does not carry the others'.
+    #[inline(never)]
+    fn walk_names(&mut self, sys: &mut dyn System, sd: bool, at: usize) {
+        match sys.read_name(if sd { SD_BIN } else { "/bin" }, at as u32) {
+            Ok(Some(e)) => {
+                if !e.dir {
+                    self.see(&Buf::format(format_args!("{}", LowerAscii(e.name()))), sd);
                 }
-                if !app_header(sys, Buf::<64>::format(format_args!("{SD_BIN}/{}", e.file.as_str())).as_str()) {
-                    self.sd_rejected = self.sd_rejected.saturating_add(1);
-                    continue;
-                }
-                self.sd_apps += 1;
             }
-            self.apps[n] = Some(e);
-            n += 1;
-        }
-        self.count = n;
-        // Sidecar metadata (`NAME.xai` next to `NAME.xap`) overrides the catalog.
-        let mut used = 0;
-        for i in 0..n {
-            if used < MANIFESTS && self.apps[i].is_some_and(|e| e.xai) && self.load_manifest(sys, i, used) {
-                used += 1;
+            end => {
+                // A card without /sd/bin, or one pulled mid-scan, only
+                // ends the SD part; /bin is unaffected.
+                self.error |= end.is_err() && !sd;
+                self.walk = Walk { step: Step::Headers, at: self.count as u16, kept: self.count as u16 };
             }
         }
-        // Stable order: catalog order first, then internal before SD, then file name.
+    }
+
+    /// Keep what has an app; a card's app must not shadow an internal one and
+    /// must name an app for this ABI.
+    #[inline(never)]
+    fn walk_header(&mut self, sys: &mut dyn System, sd: bool, at: usize) {
+        let Some(e) = self.apps[at].filter(|e| e.xap) else { return };
+        if sd {
+            if self.apps[..self.count].iter().flatten().any(|a| a.file.as_str() == e.file.as_str()) {
+                self.sd_shadowed = self.sd_shadowed.saturating_add(1);
+                return;
+            }
+            if !app_header(sys, Buf::<64>::format(format_args!("{SD_BIN}/{}", e.file.as_str())).as_str()) {
+                self.sd_rejected = self.sd_rejected.saturating_add(1);
+                return;
+            }
+            self.sd_apps += 1;
+        }
+        self.apps[usize::from(self.walk.kept)] = Some(e);
+        self.walk.kept += 1;
+    }
+
+    /// One directory entry, app header or sidecar; true after the last.
+    /// Until [Self::settle], the new apps are those from `count` to `seen`.
+    #[inline(never)]
+    fn walk_one(&mut self, sys: &mut dyn System, sd: bool) -> bool {
+        let at = usize::from(self.walk.at);
+        self.walk.at += 1;
+        match self.walk.step {
+            Step::Names => self.walk_names(sys, sd, at),
+            Step::Headers if at < self.seen => self.walk_header(sys, sd, at),
+            Step::Headers => {
+                self.seen = usize::from(self.walk.kept);
+                self.walk = Walk { step: Step::Sidecars, at: self.count as u16, kept: 0 };
+            }
+            // Sidecar metadata (`NAME.xai` next to `NAME.xap`) overrides the catalog.
+            Step::Sidecars if at < self.seen => {
+                if self.apps[at].is_some_and(|e| e.xai) {
+                    let left = self.apps[at + 1..self.seen].iter().flatten().filter(|e| e.xai).count();
+                    self.load_manifest(sys, at, left);
+                }
+            }
+            Step::Sidecars | Step::Done => {
+                self.walk = Walk::DONE;
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Show what was read, in a stable order: catalog order first, then
+    /// internal before SD, then file name.
+    fn settle(&mut self) {
+        self.count = self.seen;
         let rank = |e: &Entry| e.known.map_or(CATALOG.len(), usize::from);
         let apps = &mut self.apps[..self.count];
         for i in 1..apps.len() {
@@ -754,15 +852,15 @@ impl Launcher {
         if HIDDEN.contains(&file.as_str()) {
             return;
         }
-        let at = (0..self.count).find(|&i| self.apps[i].is_some_and(|e| e.sd == sd && e.file.as_str() == file.as_str()));
+        let at = (self.count..self.seen).find(|&i| self.apps[i].is_some_and(|e| e.sd == sd && e.file.as_str() == file.as_str()));
         let at = match at {
             Some(i) => i,
-            None if self.count < MAX_APPS => {
+            None if self.seen < MAX_APPS => {
                 let known = if sd { None } else { CATALOG.iter().position(|k| k.file == file.as_str()) };
                 let category = known.map_or(Category::Other, |k| CATALOG[k].category);
-                self.apps[self.count] = Some(Entry { file, sd, category, known: known.map(|k| k as u8), manifest: None, xap: false, xai: false, art: false });
-                self.count += 1;
-                self.count - 1
+                self.apps[self.seen] = Some(Entry { file, sd, category, known: known.map(|k| k as u8), manifest: None, xap: false, xai: false, art: false });
+                self.seen += 1;
+                self.seen - 1
             }
             None => return,
         };
@@ -775,12 +873,13 @@ impl Launcher {
         }
     }
 
+    /// `left`: how many more follow. Their names must still find room.
     #[inline(never)]
-    fn load_manifest(&mut self, sys: &mut dyn System, app: usize, slot: usize) -> bool {
-        let Some(e) = self.apps[app].as_mut() else { return false };
+    fn load_manifest(&mut self, sys: &mut dyn System, app: usize, left: usize) {
+        let Some(e) = self.apps[app].as_mut() else { return };
         let file = e.file.as_str();
         let path = Buf::<64>::format(format_args!("{}/{}.xai", if e.sd { SD_BIN } else { "/bin" }, &file[..file.len() - 4]));
-        let Ok(file) = sys.open(path.as_str()) else { return false };
+        let Ok(file) = sys.open(path.as_str()) else { return };
         let mut bytes = [0u8; manifest::MAX_BYTES];
         let mut n = 0;
         while n < bytes.len() {
@@ -794,17 +893,24 @@ impl Launcher {
             Ok(t) => t,
             Err(e) => core::str::from_utf8(&bytes[..e.valid_up_to()]).unwrap_or(""),
         };
-        let m = self.manifests[slot].insert(Manifest::EMPTY);
-        m.read(text);
+        let mut m = Sidecar::read(text);
         if let Some(c) = m.category {
             e.category = c;
         }
-        e.manifest = Some(slot as u8);
-        true
+        let at = self.manifests_len;
+        let end = (manifest::POOL - left * manifest::NAMES).max(at);
+        let used = m.pack(&mut self.manifests[at..end]).or_else(|| {
+            m.shorten();
+            m.pack(&mut self.manifests[at..])
+        });
+        if let Some(n) = used {
+            e.manifest = Some(at as u16);
+            self.manifests_len += n;
+        }
     }
 
-    fn manifest(&self, e: &Entry) -> Option<&Manifest> {
-        e.manifest.and_then(|m| self.manifests[usize::from(m)].as_ref())
+    fn manifest(&self, e: &Entry) -> Option<Manifest<'_>> {
+        e.manifest.map(|at| Manifest(&self.manifests[usize::from(at)..]))
     }
 
     fn name_of<'s>(&'s self, e: &'s Entry, lang: Lang) -> &'s str {
@@ -842,7 +948,7 @@ impl Launcher {
         if let Some(&(_, g)) = COLOURED.iter().find(|(f, _)| *f == e.file.as_str()) {
             return Face::Glyph(g);
         }
-        match self.manifest(e).map(|m| &m.icon) {
+        match self.manifest(e).map(Manifest::icon) {
             Some(IconRef::Custom(bits)) => Face::Bits(bits, match e.category {
                 Category::System => Glyph::System,
                 Category::Tools => Glyph::Math,
@@ -851,7 +957,7 @@ impl Launcher {
                 Category::Games => Glyph::Games,
                 _ => Glyph::Generic,
             }),
-            Some(IconRef::Builtin(i)) => Face::Glyph(skin::glyph(*i)),
+            Some(IconRef::Builtin(i)) => Face::Glyph(skin::glyph(i)),
             _ => Face::Glyph(e.known.map_or(if e.category == Category::Games { Glyph::Games } else { Glyph::Generic }, |k| skin::glyph(CATALOG[usize::from(k)].icon))),
         }
     }
@@ -1736,6 +1842,10 @@ impl App for Launcher {
         if self.now_ms / 1000 != second && self.job.is_none() && self.refresh_sd(sys) {
             return Effect::Repaint;
         }
+        if self.job.is_none() && self.walk.step != Step::Done && self.walk(sys, WALK_MS) {
+            self.card_read(sys);
+            return Effect::Repaint;
+        }
         if let Some(job) = self.job.as_mut() {
             // A failed save never blocks the launch: the RUN line is out.
             let progress = job.step(sys);
@@ -1795,6 +1905,9 @@ impl App for Launcher {
     /// still calls `tick` every turn (XAP), nothing is drawn until the shown
     /// minute changes or the screen protection starts.
     fn busy(&self) -> bool {
+        if self.walk.step != Step::Done {
+            return true;
+        }
         if self.job.is_some() || self.due != 0 || self.sound.busy() || !self.art_due {
             return self.job.is_some() || self.due != 0 || self.sound.busy();
         }

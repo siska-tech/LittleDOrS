@@ -1,5 +1,15 @@
 # Changes
 
+## 0.1.1
+
+- The home screen lists up to 128 programs. In 0.1.0, only the first 16 with an
+  `.xai` file had their name and icon, and only 32 programs were listed.
+- A card with very many programs in `/bin` no longer makes the device start over
+  and over again. In a model of the CPU, 0.1.0 did so with 68 programs, but not with
+  40. The programs of a full card now appear a little after the internal ones.
+- With more than eight pages, a page number replaces the dots.
+- LittleVanguard: the title says "F5 DEPLOY" again, the 5 was missing.
+
 ## 0.1.0
 
 The first public version, for the PicoCalc with RP2350 (Pico 2, 4 MiB).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# LittleDOrS 0.1.0 product media (PicoCalc RP2350 GENERAL).
+# LittleDOrS 0.1.1 product media (PicoCalc RP2350 GENERAL).
 # Host files only: nothing is flashed, no SD card is touched.
 #
 #   core.uf2         the Core
@@ -91,7 +91,7 @@ grep -qx 'SD_DETECT GPIO 22' "$work/io-check.sys" || { echo "wrong card detect p
 
 log "MANIFEST and SHA256SUMS"
 {
-  echo "LittleDOrS 0.1.0 product media - PicoCalc RP2350 GENERAL"
+  echo "LittleDOrS 0.1.1 product media - PicoCalc RP2350 GENERAL"
   echo "candidate: ${PRODUCT_CANDIDATE:-unnamed}"
   # No local paths: the apps are named by their branch commit and hashes.
   echo "source: core ${SOURCE_COMMIT:-$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo '+uncommitted')}"

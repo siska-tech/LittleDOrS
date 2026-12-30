@@ -41,13 +41,13 @@ function* screenCommand() {
   const s = session;
   yield* press(0x84, "c"); yield* press(K.enter);
   yield* usb.wait("manager left", () => s.calls[5] !== undefined); yield* settle(1500);
-  terminal("command", /LittleDOrS 0\.1\.0 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nHOME returns to the home screen\nA:.*>/);
+  terminal("command", /LittleDOrS 0\.1\.1 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nHOME returns to the home screen\nA:.*>/);
   yield* type("DIR /bin"); yield* press(K.enter); yield* settle(1500);
   terminal("command-dir", /A:\/> ?DIR \/bin\n(?:.*\n)?calc\.xap\nedit\.xap\neditor\.xap\n[^]*sheet\.xap\nA:/);
   yield* type("nonsense"); yield* press(K.enter); yield* settle(800);
   terminal("command-unknown", /nonsense\n[^]*A:.*>/);
   yield* type("VERX"); yield* press(key(8)); yield* press(K.enter); yield* settle(800);
-  terminal("command-backspace", /0\.1\.0/);
+  terminal("command-backspace", /0\.1\.1/);
   let n = sessions.length;
   yield* type("RUNWAIT /bin/littwren.xap"); yield* press(K.enter);
   yield* usb.wait("Littwren from the command line", () => sessions.slice(n).some(x => x.path === LW && x.init !== undefined));
@@ -62,7 +62,7 @@ function* screenCommand() {
   const c = sessions.slice(n).find(x => x.path === "/bin/calc.xap");
   yield* pressUntil(K.esc, () => c.calls[5] !== undefined, "Calc ends"); yield* settle(1000);
   yield* type("VER"); yield* press(K.enter); yield* settle(800);
-  terminal("command-after-calc", /0\.1\.0/);
+  terminal("command-after-calc", /0\.1\.1/);
   yield* type("HOME"); yield* press(K.enter); yield* ready(HOME); graphics("manager-again");
 }
 /** Manager -> Native Shell (Ctrl+N), then commands that scroll the terminal. */
@@ -71,7 +71,7 @@ function* screenNative() {
   yield* press(key("n", 1)); yield* settle(1500);
   if (s.calls[5] === undefined) { yield* press(key(14)); yield* settle(1500); }
   assert.equal(s.calls[5], 0, "manager left for the Native Shell");
-  terminal("native-shell", /LittleDOrS 0\.1\.0 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nA:.*>/);
+  terminal("native-shell", /LittleDOrS 0\.1\.1 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nA:.*>/);
   for (const [c, expect] of [["VER", /VER/], ["DIR /bin", /littwren/], ["DIR /app", /main/], ["HELP", />/]]) {
     yield* type(c); yield* press(K.enter); yield* settle(1500);
     terminal("native-" + c.replace(/\W+/g, "-").toLowerCase(), expect);
@@ -134,7 +134,7 @@ function* screenDemos() {
     console.log(JSON.stringify({ kind: "demo", name, frames: s.presents - before, back, resources: resources(), arena: arenaFree() }));
     assert.ok(drew && back, name + ": " + JSON.stringify(s.text.slice(text)));
     yield* type("VER"); yield* press(K.enter); yield* settle(800);
-    terminal("after-" + name, /0\.1\.0/);
+    terminal("after-" + name, /0\.1\.1/);
   }
 }
 
