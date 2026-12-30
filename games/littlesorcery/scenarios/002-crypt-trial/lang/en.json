@@ -1,0 +1,25 @@
+{
+  "format": "littlesorcery-scenario-lang-v1",
+  "scenario_id": "scen002-crypt",
+  "lang": "en",
+  "translator": "Siska Tech Lab.",
+  "license": "Apache-2.0",
+  "strings": {
+    "scenario.title": "Crypt of the Embers",
+    "scenario.author": "Siska Tech Lab.",
+    "scenario.description": "Extensibility scenario with zero engine recompile.",
+    "area.0.name": "Ember Crypt",
+    "area.1.name": "Warden Hall",
+    "room.0.name": "Crypt Entrance",
+    "room.1.name": "Ashen Gallery",
+    "room.2.name": "Ember Sanctum",
+    "item.0.name": "Ember Elixir",
+    "item.0.desc": "Restores 30 HP.",
+    "quest.0.name": "Ignite Crypt",
+    "quest.0.hint": "Claim Flame & defeat Warden",
+    "boss.0.name": "Ember Warden",
+    "dlg.0.speaker": "Crypt Keeper",
+    "dlg.0.line1": "Welcome to an external add-on scenario!",
+    "dlg.0.line2": "Claim Flame, burn the gate, defeat the Warden."
+  }
+}

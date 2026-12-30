@@ -1,0 +1,65 @@
+# Native XAP shells for the standard apps (thumbv6m, relocatable LDM1).
+# Its own workspace: building it never touches the
+# Core workspace or the host workspace's lockfile.
+[workspace]
+
+[package]
+name = "stdapps-xap"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+littledors-sdk = { path = "../../crates/littledors-sdk", features = ["font"] }
+littledors-gui = { path = "../../crates/littledors-gui", features = ["ldf1", "sdk-display"] }
+stdapps = { path = "../stdapps" }
+
+[[bin]]
+name = "calc"
+path = "src/calc.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "launcher"
+path = "src/launcher.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "files"
+path = "src/files.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "edit"
+path = "src/edit.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "notes"
+path = "src/notes.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "sheet"
+path = "src/sheet.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "organizer"
+path = "src/organizer.rs"
+test = false
+bench = false
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = "s"
+panic = "abort"
+debug = 2

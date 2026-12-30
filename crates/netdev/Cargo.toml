@@ -1,0 +1,23 @@
+[package]
+name = "netdev"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+version = "0.1.0"
+
+[features]
+default = []
+# Firmware asset digest (SHA-256, no allocation).
+digest = ["dep:sha2"]
+# RawFrame adapter and guarded gSPI bus for the unmodified cyw43 0.7.0 driver.
+cyw43 = ["dep:cyw43", "dep:embassy-net-driver", "dep:embedded-hal"]
+
+[dependencies]
+sha2 = { version = "=0.10.9", default-features = false, optional = true }
+cyw43 = { version = "=0.7.0", default-features = false, optional = true }
+embassy-net-driver = { version = "=0.2.0", optional = true }
+embedded-hal = { version = "1.0", optional = true }
+
+[dev-dependencies]
+embassy-time-driver = "=0.2.3"
+critical-section = { version = "1.2.0", features = ["std"] }

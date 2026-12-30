@@ -1,0 +1,9 @@
+name=Input sample
+name.ja=入力サンプル
+short=Input
+short.ja=入力
+category=other
+desc=Keys that are held, and their codes
+desc.ja=押しているキーと番号
+version=0.1.0
+icon=generic

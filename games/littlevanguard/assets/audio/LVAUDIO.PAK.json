@@ -1,0 +1,152 @@
+{
+  "format": "LVA1",
+  "samplesPerSecond": 16000,
+  "bytes": 1567900,
+  "sha256": "ed146bb2c78a047c8ce591cf90fc1c3d34986e0e222d9c43794ff1b65b9b0f34",
+  "clips": [
+    {
+      "id": 0,
+      "name": "title",
+      "voice": false,
+      "samples": 457708,
+      "bytes": 236016,
+      "sourceSha256": "807304fa573a2718d94c2b019ca1c044e9cc39ef9b8401e9ed897d421d23c2c8",
+      "encodedSha256": "dc80f9e00737f133a4f6c5122a768bee0dc2b3996c95e67ee7066282a707caf9"
+    },
+    {
+      "id": 1,
+      "name": "ocean",
+      "voice": false,
+      "samples": 472625,
+      "bytes": 243804,
+      "sourceSha256": "84d8785da1aa78bf9a1287d0c21c9531fab1a8fb67e07cc6c16b7e2c9a373bc6",
+      "encodedSha256": "484690fd7113f686df669e4b641b806a17526f6ffb355dc06ecfadef6fbc3ce4"
+    },
+    {
+      "id": 2,
+      "name": "cavern",
+      "voice": false,
+      "samples": 458919,
+      "bytes": 236676,
+      "sourceSha256": "75433bf8a956adc8e3bb141596b7712a66412fa94d25a64f96f0160be2ae17d3",
+      "encodedSha256": "df00aa39ee6e8974125237d6979501deba917afc2c3a3776fde915a3a71d935b"
+    },
+    {
+      "id": 3,
+      "name": "citadel",
+      "voice": false,
+      "samples": 453937,
+      "bytes": 234168,
+      "sourceSha256": "c6ddd1ca080b18e60f5f755c6ee513bded0c7943d814ca2e2f78863a2559a796",
+      "encodedSha256": "a0d8fd4b168bcbf921c686d38ea7ba1bdacaac7212c6548a47e57dee9d4fd0fd"
+    },
+    {
+      "id": 4,
+      "name": "boss",
+      "voice": false,
+      "samples": 455200,
+      "bytes": 234828,
+      "sourceSha256": "3428121cee62e3fae43565978ed669ca80ef6e98995a7a0b8ffd4572915085d5",
+      "encodedSha256": "9b291e59edb47c484a8816ab50c581650d6cf90f701c378e41b3d5b67b2aa626"
+    },
+    {
+      "id": 5,
+      "name": "ending",
+      "voice": false,
+      "samples": 470779,
+      "bytes": 242748,
+      "sourceSha256": "22a97ca20c2f53f41ba1cb9b6daa3709978d56eb67c43df187590654bb91d5ec",
+      "encodedSha256": "3ad589ef705292ec04d7a3a5307f3a387408e3bb3bf46963afe60ea5a4a888a9"
+    },
+    {
+      "id": 6,
+      "name": "launch",
+      "voice": true,
+      "samples": 29840,
+      "bytes": 15444,
+      "sourceSha256": "fc74ff9f31b065f903bf98eab9bddf7c297d2e8bb2c9c5dd2a86876deb84d733",
+      "encodedSha256": "fe68bf60b2efb645fd843e1cc3c83b4a36683bd435249a383fc07684e0ae0f02"
+    },
+    {
+      "id": 7,
+      "name": "fleet",
+      "voice": true,
+      "samples": 24080,
+      "bytes": 12540,
+      "sourceSha256": "9c687a79ab76450132352ec82fc535e36b1aaf7f0086570839102314911381bf",
+      "encodedSha256": "ceacf9fced6213a974cd7cb3ff953488784ffa7a6eeca3bc15454eb01c1a2de0"
+    },
+    {
+      "id": 8,
+      "name": "targets",
+      "voice": true,
+      "samples": 29920,
+      "bytes": 15444,
+      "sourceSha256": "b433da91b080105e99246517c55b95bc1c1dc1b239b7faf5fb7450953f882ef7",
+      "encodedSha256": "0dd7ff1fd60798cfe9aa563c270d4a5a8c75e6ed0b42ebd5c31a2f8c2be13638"
+    },
+    {
+      "id": 9,
+      "name": "upgraded",
+      "voice": true,
+      "samples": 26400,
+      "bytes": 13728,
+      "sourceSha256": "058e2ea7ab67e911b73363cfe24090c1c0c653d3d08b5a140a498bc306998539",
+      "encodedSha256": "940427e76ab11a6e92b9cc0f1dc2938aa9a6b98e016cf6a9b56104569f791cb0"
+    },
+    {
+      "id": 10,
+      "name": "massive",
+      "voice": true,
+      "samples": 35680,
+      "bytes": 18480,
+      "sourceSha256": "d0ed716c7fd0eb4c33a782225af84b5758934badded703d4c300fadebadaebb1",
+      "encodedSha256": "f34a953b868f34b831e1a8edaaff9b4d1f8d69d3b3fdd4026d456ebaf2c5bf7e"
+    },
+    {
+      "id": 11,
+      "name": "hostile",
+      "voice": true,
+      "samples": 29360,
+      "bytes": 15180,
+      "sourceSha256": "5435df349327f1fe84863d68412b6f809679e68f0fd3d2d57b78f9251a8b87ad",
+      "encodedSha256": "fd8873b471c8d2f2db5e686792726fd82d0c527f8c49253c6aa0b156555268d6"
+    },
+    {
+      "id": 12,
+      "name": "critical",
+      "voice": true,
+      "samples": 17120,
+      "bytes": 8844,
+      "sourceSha256": "7205b009c7420f3e0c21c5bde32abf92b36b8058e9d44ef813c37f26c791a815",
+      "encodedSha256": "5fdfb83afb50235a95e24f1d407845f365110acb6e6f91bcfadf4c35c379f156"
+    },
+    {
+      "id": 13,
+      "name": "assault",
+      "voice": true,
+      "samples": 38000,
+      "bytes": 19668,
+      "sourceSha256": "4c656624b6f749544d5d8e4cc71c193306a6f968a2a2d4ec532f67adc5e8e519",
+      "encodedSha256": "a0478d7a331f3b268d229d337699e60abd487461da0adefa727bf36b423c0637"
+    },
+    {
+      "id": 14,
+      "name": "destroyed",
+      "voice": true,
+      "samples": 19040,
+      "bytes": 9900,
+      "sourceSha256": "e4cae1dca971324cc6d32cc029cae00a312f8397a4c18dcabaf8be8a062d2a5a",
+      "encodedSha256": "204576eebc1af2b3eeb322353397a87aa414b265b1dc092bce110b6d0029e3c5"
+    },
+    {
+      "id": 15,
+      "name": "accomplished",
+      "voice": true,
+      "samples": 19920,
+      "bytes": 10296,
+      "sourceSha256": "0cc906ea46fb6d8f431a503139714f55fa2a74b3177c4ad31c4c0aad7b192389",
+      "encodedSha256": "d4eb3f8ab42809bf14bf1d0f364f05d243ff3b188144489b51def087ee52ad3c"
+    }
+  ]
+}

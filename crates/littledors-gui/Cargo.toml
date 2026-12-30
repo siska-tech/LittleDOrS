@@ -1,0 +1,17 @@
+[package]
+name = "littledors-gui"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[features]
+# APP-1 additive: LDF1 face adapter (requires the SDK font module).
+ldf1 = ["littledors-sdk/font"]
+# APP-1 additive: DisplaySink over the SDK Display client (per-turn XAP painting).
+sdk-display = ["littledors-sdk/font"]
+
+[dependencies]
+littledors-sdk = { path = "../littledors-sdk", features = ["text"] }
+m5-power-svc = { path = "../m5-power-svc" }
+netdev = { path = "../netdev" }

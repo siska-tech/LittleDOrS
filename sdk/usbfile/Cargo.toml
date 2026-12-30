@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "littledors-usbfile"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+capsule = []
+
+[[bin]]
+name = "usbfile"
+path = "src/main.rs"
+required-features = ["capsule"]
+test = false
+bench = false
+
+[dependencies]
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"

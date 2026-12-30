@@ -1,0 +1,9 @@
+name=OVERDRIVE
+name.ja=OVERDRIVE
+short=OVERDRIVE
+short.ja=OVERDRIVE
+category=media
+desc=A megademo with music, 3 min 37 s
+desc.ja=音楽つきのメガデモ、3分37秒
+version=0.1.0
+icon=graphics

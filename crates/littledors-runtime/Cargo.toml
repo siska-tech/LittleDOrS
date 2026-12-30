@@ -1,0 +1,18 @@
+[package]
+name = "littledors-runtime"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+
+[features]
+general-xsv-8 = []
+general-xsv-16 = []
+# Application lifecycle: CONFIG.SYS `HOME=` and the launch stack (off in frozen Cores).
+app-lifecycle = []
+
+[dependencies]
+littledors-sdk = { path = "../littledors-sdk" }
+
+[target.'cfg(not(target_os = "none"))'.dependencies]
+sha2-const-stable = "=0.1.0"
+littledors-storage = { path = "../littledors-storage" }

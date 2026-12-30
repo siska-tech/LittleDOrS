@@ -1,0 +1,32 @@
+[workspace]
+
+[package]
+name = "littledors-littlefs-service"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "littledors-littlefs-service"
+
+[features]
+littlefs-rc2 = ["dep:littlefs-core-rc2"]
+probe = []
+fault-init = []
+fault-mount = []
+fault-stop = []
+extent = []
+hybrid-hot = ["extent"]
+
+[[bin]]
+name = "m1-vfs-probe"
+path = "src/bin/m1_vfs_probe.rs"
+required-features = ["probe"]
+
+[dependencies]
+littlecore-littlefs-core = { version = "=0.1.0", default-features = false }
+littlefs-core-rc2 = { package = "littlecore-littlefs-core", version = "=0.2.0-rc.2", path = "../../vendor/littlecore-littlefs-0.2.0-rc.2/crates/littlefs-core", optional = true, default-features = false }
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1

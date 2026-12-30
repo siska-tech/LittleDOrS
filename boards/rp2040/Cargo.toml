@@ -1,0 +1,100 @@
+[package]
+name = "littledors-rp2040"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("app-lifecycle", "hd-host-legacy", "independent-lfs-xip", "independent-lfs-release-fault", "usbfile-on-demand", "usbfile-qualification", "maintenance-safe-first", "stage1-sd", "stage1-upload", "stage4b-ime", "stage4d-storage", "stage4d-spi-sweep", "stage4d-event-worker"))'] }
+
+[features]
+firmware = []
+imjp-extended = []
+remote-maintenance = ["embassy-usb/max-interface-count-5"]
+littlefs-rc2 = ["littledors-storage/littlefs-rc2"]
+usbfile = ["embassy-usb/max-interface-count-5"]
+independent-littlefs = ["littledors-storage/independent-littlefs"]
+independent-lfs-qualification = ["independent-littlefs"]
+interactive-console = []
+foreground-wait = ["interactive-console"]
+app-lifecycle = ["picocalc", "foreground-wait", "littledors-runtime/app-lifecycle"]
+# LFS-6 D8 switch-back: mount the XIP volume with the old read-only
+# littlefs2-rust root instead of the LITTLEFS.XSV service.
+legacy-ro-mount = ["littledors-storage/image-root"]
+# LFS-6.1 WP-01 (ADR 0010): 512 KiB Core development layout. The linker
+# FLASH region and the LittleFS partition (384 x 4 KiB at 0x80000) come
+# from the one table in littledors-storage/src/flash_layout.rs.
+core-512k = ["littledors-storage/flash-layout-512k"]
+picocalc = ["display-shell"]
+kagura-display = ["console-integration", "embassy-rp/unstable-pac"]
+heap-profile = []
+device-reference = []
+display-reference = []
+display-shell = ["display-reference", "console-integration"]
+console-reference = []
+console-integration = []
+psram-spi = []
+# M4.6: PicoCalc onboard QPI PSRAM (GP2-5, CS GP20, SCK GP21) on PIO1.
+psram-pio = ["picocalc"]
+residual-fixture = []
+kagura-dev = ["embassy-rp/unstable-pac", "littledors-xlink/vfs"]
+pio-usb-host = ["dep:rp-pio-usb-host", "dep:embassy-usb-host", "dep:embassy-usb-driver", "dep:static_cell", "dep:defmt-rtt", "dep:portable-atomic"]
+usb-host-lifecycle-test = ["pio-usb-host"]
+# Phase 11 TC2/M1.5 experiments (off for all frozen product profiles and Phase 9.5 Cores).
+experimental-rp2040-xip = []
+experimental-monotonic = []
+experimental-net-abi = ["experimental-monotonic"]
+# Phase 11 Pico W hardware qualification opt-in Core (leaves GP25 CYW43 CS untouched,
+# selects WIRELESS_2M_EXP 320-block LittleFS, and adds USB CDC BOOTSEL/WDTFAULT hooks).
+pico-w-hw = ["littledors-storage/flash-layout-wireless-2m"]
+
+[[bin]]
+name = "littledors-pico"
+path = "src/bin/pico.rs"
+required-features = ["firmware"]
+test = false
+bench = false
+
+[[bin]]
+name = "littledors-xiao-rp2040"
+path = "src/bin/xiao-rp2040.rs"
+required-features = ["firmware"]
+test = false
+bench = false
+
+[[bin]]
+name = "littledors-pico-w"
+path = "src/bin/pico_w.rs"
+required-features = ["firmware", "pico-w-hw"]
+test = false
+bench = false
+
+[target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
+cortex-m-rt = "0.7.5"
+critical-section = "1.2"
+littledors-runtime = { path = "../../crates/littledors-runtime" }
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+littledors-storage = { path = "../../crates/littledors-storage", default-features = false }
+littledors-usb = { path = "../../crates/littledors-usb" }
+littledors-xlink = { path = "../../crates/littledors-xlink" }
+cortex-m = "0.7"
+embassy-executor = "=0.10.0"
+embassy-futures = "0.1.2"
+embassy-sync = "=0.8.0"
+embassy-rp = { version = "=0.10.0", features = ["rp2040", "time-driver", "critical-section-impl", "executor-thread", "unstable-pac"] }
+embassy-time = "=0.5.1"
+embassy-usb = { version = "=0.6.0", default-features = false }
+panic-halt = "1.0.0"
+rp-pio-usb-host = { version = "=0.1.0", features = ["rp2040"], optional = true }
+embassy-usb-host = { version = "=0.1.0", optional = true }
+embassy-usb-driver = { version = "=0.2.2", optional = true }
+static_cell = { version = "2.1.1", optional = true }
+defmt-rtt = { version = "1.3.0", optional = true }
+portable-atomic = { version = "1", default-features = false, features = ["critical-section"], optional = true }
+
+[dev-dependencies]
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+littledors-usb = { path = "../../crates/littledors-usb" }
+littledors-xlink = { path = "../../crates/littledors-xlink" }

@@ -1,0 +1,72 @@
+# The application files. Not part of the workspace above: this crate is built
+# for the device only, see build.sh.
+[workspace]
+
+[package]
+name = "example-xaps"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+littledors-sdk = { path = "../../../crates/littledors-sdk", features = ["font"] }
+littledors-kit = { path = "../kit" }
+samples = { path = "../samples" }
+stdapps = { path = "../../../apps/stdapps" }
+littledors-gui = { path = "../../../crates/littledors-gui", features = ["ldf1", "sdk-display"] }
+gui-sample = { path = "../gui" }
+
+[[bin]]
+name = "first"
+path = "src/first.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "drawing"
+path = "src/drawing.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "input"
+path = "src/input.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "audio"
+path = "src/audio.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "storage"
+path = "src/storage.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "template"
+path = "src/template.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "stars"
+path = "src/stars.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "gui"
+path = "src/gui.rs"
+test = false
+bench = false
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = "s"
+panic = "abort"

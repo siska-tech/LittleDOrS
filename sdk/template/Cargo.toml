@@ -1,0 +1,163 @@
+[workspace]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(hybrid_runtime)"] }
+
+[package]
+name = "littledors-external"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+display-fixture = []
+display-backend = ["display-fixture"]
+display-mono = ["display-backend"]
+display-rgb = ["display-backend"]
+display-stop-fault = ["display-backend"]
+arena-fixture = []
+extended-memory-fixture = []
+memory-inventory-example = []
+realtime-fixture = ["arena-fixture"]
+realtime-init-fail = ["realtime-fixture"]
+realtime-timeout = ["realtime-fixture"]
+realtime-pcm = ["realtime-fixture"]
+realtime-pcm-timeout = ["realtime-pcm", "realtime-timeout"]
+realtime-pcm-delay = ["realtime-pcm"]
+service = []
+ipc-example = []
+terminal-probe = []
+device-probe = []
+device-sensor = ["device-probe", "service"]
+device-stop-failure = ["device-sensor"]
+native-shell = []
+gfxdemo = []
+text-font-fixture = ["littledors-sdk/font"]
+input-fixture = ["littledors-sdk/font"]
+input-init-fail = ["input-fixture"]
+imejp = ["littledors-sdk/text"]
+imejp-demo = ["littledors-sdk/font"]
+fep-demo = ["imejp-demo"]
+vi-fep-demo = ["fep-demo"]
+imevi = ["littledors-sdk/text"]
+imevi-init-fail = ["imevi"]
+imevi-stop-fail = ["imevi"]
+i18n-demo = ["littledors-sdk/font"]
+shell-editor = ["i18n-demo"]
+imjp-extended = ["i18n-demo"]
+stage4b-ime-editor = ["imjp-extended"]
+stage4d-audio-load = ["stage4b-ime-editor"]
+xip-font = ["i18n-demo"]
+interactive-fixture = []
+interactive-init-fault = ["interactive-fixture"]
+ime-arena = ["littledors-sdk/text"]
+megademo = []
+psramdemo = []
+picocalc-backend = []
+picocalc-keyboard = ["picocalc-backend"]
+picocalc-lcd = ["picocalc-backend"]
+alternate-shell = ["native-shell"]
+vfs-probe = []
+vfs-service = ["service"]
+vfs-stop = ["vfs-service"]
+vfs-init-fail = ["vfs-service"]
+io-probe = []
+edit = []
+filemgr = []
+hexdump = []
+crc = []
+pkg = ["dep:sha2-const-stable"]
+storage-card = ["service"]
+storage-fat = ["service"]
+storage = ["storage-card", "storage-fat"]
+storage-probe = ["service"]
+storage-control = []
+
+[[bin]]
+name = "arena-fixture"
+path = "src/bin/arena_fixture.rs"
+required-features = ["arena-fixture"]
+
+[[bin]]
+name = "extended_memory"
+path = "src/bin/extended_memory.rs"
+required-features = ["extended-memory-fixture"]
+
+[[bin]]
+name = "memory_inventory"
+path = "src/bin/memory_inventory.rs"
+required-features = ["memory-inventory-example"]
+
+[[bin]]
+name = "display-fixture"
+path = "src/bin/display_fixture.rs"
+required-features = ["display-fixture"]
+
+[[bin]]
+name = "gfxdemo"
+path = "src/bin/gfxdemo.rs"
+required-features = ["gfxdemo"]
+
+[[bin]]
+name = "input-fixture"
+path = "src/bin/input_fixture.rs"
+required-features = ["input-fixture"]
+
+[[bin]]
+name = "text-font-fixture"
+path = "src/bin/text_font_fixture.rs"
+required-features = ["text-font-fixture"]
+
+[[bin]]
+name = "megademo"
+path = "src/bin/megademo.rs"
+required-features = ["megademo"]
+
+[[bin]]
+name = "psramdemo"
+path = "src/bin/psramdemo.rs"
+required-features = ["psramdemo"]
+
+[[bin]]
+name = "picocalc"
+path = "src/bin/picocalc.rs"
+required-features = ["picocalc-backend"]
+
+[[bin]]
+name = "imejp"
+path = "src/bin/imejp.rs"
+required-features = ["imejp"]
+
+[[bin]]
+name = "imejp-demo"
+path = "src/bin/imejp_demo.rs"
+required-features = ["imejp-demo"]
+
+[[bin]]
+name = "imevi"
+path = "src/bin/imevi.rs"
+required-features = ["imevi"]
+
+[[bin]]
+name = "i18n-demo"
+path = "src/bin/i18n_demo.rs"
+required-features = ["i18n-demo"]
+
+[[bin]]
+name = "interactive-fixture"
+path = "src/bin/interactive_fixture.rs"
+required-features = ["interactive-fixture"]
+
+[[bin]]
+name = "ime-arena"
+path = "src/bin/ime_arena.rs"
+required-features = ["ime-arena"]
+
+[dependencies]
+littledors-sdk = { path = "abi" }
+sha2-const-stable = { version = "=0.1.0", optional = true }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true

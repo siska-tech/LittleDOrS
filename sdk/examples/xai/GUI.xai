@@ -1,0 +1,9 @@
+name=Window sample
+name.ja=画面部品サンプル
+short=Window
+short.ja=画面部品
+category=other
+desc=Tip calculator with fields and buttons
+desc.ja=入力欄とボタンのある割り勘計算
+version=0.1.0
+icon=generic

@@ -1,0 +1,25 @@
+{
+  "format": "littlesorcery-scenario-lang-v1",
+  "scenario_id": "scen002-crypt",
+  "lang": "vi",
+  "translator": "Siska Tech Lab.",
+  "license": "Apache-2.0",
+  "strings": {
+    "scenario.title": "Hầm Mộ Tro Tàn",
+    "scenario.author": "Siska Tech Lab.",
+    "scenario.description": "Kịch bản mẫu không cần biên dịch lại.",
+    "area.0.name": "Hầm Tro Tàn",
+    "area.1.name": "Điện Gác",
+    "room.0.name": "Cửa Hầm Mộ",
+    "room.1.name": "Hành Lang Tro Bụi",
+    "room.2.name": "Điện Thờ Tro Tàn",
+    "item.0.name": "Thuốc Tro Tàn",
+    "item.0.desc": "Hồi phục 30 HP.",
+    "quest.0.name": "Thử Thách Hầm Mộ",
+    "quest.0.hint": "Lấy Hỏa Cầu & hạ Kẻ Gác Cổng",
+    "boss.0.name": "Kẻ Gác Cổng Tro Tàn",
+    "dlg.0.speaker": "Người Giữ Mộ",
+    "dlg.0.line1": "Chào mừng tới kịch bản mở rộng độc lập!",
+    "dlg.0.line2": "Lấy Ấn Lửa, đốt cổng gai, đánh bại Kẻ Gác Cổng."
+  }
+}

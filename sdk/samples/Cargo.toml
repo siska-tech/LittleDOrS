@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "littledors-sample"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+littledors-sdk = { path = "../../crates/littledors-sdk" }
+
+[features]
+memory-app = []
+inventory-relocatable = ["memory-app"]
+
+[[bin]]
+name = "littledors-sample"
+path = "src/main.rs"
+
+[[bin]]
+name = "littledors-diagnostics"
+path = "src/diagnostics.rs"
+
+[profile.release]
+opt-level = "s"
+panic = "abort"

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PicoCalc SD 配布</title>
+<main>
+<h1>PicoCalc SD 配布</h1>
+<p>対象機の Shell で <code>USBFILE RW</code> を実行し、その個体の File CDC を選択してください。</p>
+<form id="transfer">
+  <p><label>ローカルファイル <input name="file" type="file" required></label></p>
+  <p><label>転送先 <select name="directory">
+    <option value="data">ユーザーデータ</option>
+    <option value="stage">LDP1 ステージング</option>
+  </select></label></p>
+  <button type="submit">File CDC を選択して転送</button>
+</form>
+<pre id="result" aria-live="polite"></pre>
+</main>
+<script type="module" src="stage1.js"></script>

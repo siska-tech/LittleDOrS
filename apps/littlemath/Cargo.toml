@@ -1,0 +1,13 @@
+[package]
+name = "littlemath"
+description = "Bounded no_std expression engine for LittleDOrS Calculator and Spreadsheet"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+# Explicit (not workspace-inherited) so the XAP workspace can use it too.
+[dependencies]
+libm = { version = "=0.2.16", default-features = false }
+# Existing LittleCore 0.1.0 decimal conversion (same pin as Littwren).
+littlecore-float = { path = "../../vendor/littlecore-float-0.1.0", version = "=0.1.0", default-features = false, features = ["format-precision"] }

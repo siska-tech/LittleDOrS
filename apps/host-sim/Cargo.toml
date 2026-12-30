@@ -1,0 +1,22 @@
+[package]
+name = "host-sim"
+description = "Host harness for the standard apps: in-memory VFS, littledors-gui VirtualDisplay, PNG capture"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+stdapps = { path = "../stdapps" }
+littlemath = { path = "../littlemath" }
+littledors-gui.workspace = true
+littledors-sdk.workspace = true
+# The Core's own launch stack (lifecycle 1.0), driven as the Core does.
+littledors-runtime = { path = "../../crates/littledors-runtime", features = ["app-lifecycle"] }
+
+
+[dev-dependencies]
+# The product's VFS and FAT writer under the applications' own save code.
+littledors-storage = { path = "../../crates/littledors-storage", features = ["sd-fat-write"] }
+littlefs2-rust = { version = "=0.1.1", default-features = false }
+fatfs = { package = "starry-fatfs", version = "=0.4.1-preview.2", default-features = false, features = ["lfn", "unicode"] }

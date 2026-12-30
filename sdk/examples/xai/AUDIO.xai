@@ -1,0 +1,9 @@
+name=Audio sample
+name.ja=音声サンプル
+short=Audio
+short.ja=音声
+category=other
+desc=A tune and sound effects
+desc.ja=短い曲と効果音
+version=0.1.0
+icon=media

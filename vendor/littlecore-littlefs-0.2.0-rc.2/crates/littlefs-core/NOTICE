@@ -1,0 +1,23 @@
+LittleCore-LittleFS implements the littlefs v2 on-disk format.
+
+Original LittleCore-LittleFS code, examples, tests, qualification tools and
+documentation are Copyright (c) 2026, Siska-tech and licensed under the
+BSD 3-Clause License in LICENSE.
+
+The bounded writer and its C compatibility driver draw on upstream littlefs
+v2.11.3, including the lookahead allocator and metadata commit and recovery
+algorithms. The CRC uses the littlefs on-disk polynomial.
+
+Copyright (c) 2022, The littlefs authors.
+Copyright (c) 2017, Arm Limited. All rights reserved.
+
+The upstream attribution, conditions and disclaimer are in
+LICENSE-BSD-3-Clause. The pinned reference source is available at
+https://github.com/littlefs-project/littlefs/tree/6cb4e86540eca0d9ba62500a298385c9d863c8be.
+The C code is used by the host oracle and is outside the runtime dependency
+graph of both Rust crates.
+
+Embassy dependencies are separately distributed under their own terms.
+Copyright (c) Embassy project contributors. The board-side embassy-rp
+integration also carries Portions copyright (c) rp-rs organization.
+See the respective upstream distributions for their license notices.

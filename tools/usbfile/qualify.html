@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USBFILE RO 実機計測</title>
+<main>
+<h1>USBFILE RO 実機計測</h1>
+<p id="environment"></p>
+<p>端末で USBFILE RO を実行し、Windows で識別した File CDC を選択してください。</p>
+<p><label>構成・試験区間 <input id="label" placeholder="PicoCalc RP2350 / transfer"></label></p>
+<p><label>計測ファイルの絶対パス <input id="path" value="/docs/readme.txt"></label></p>
+<p><label>原本 CRC-32（8 桁） <input id="crc" maxlength="8" required></label></p>
+<p><label>反復回数 <input id="repeats" type="number" min="1" max="64" value="1"></label></p>
+<button id="run" type="button">File CDC を選択して計測</button>
+<pre id="result" aria-live="polite"></pre>
+</main>
+<script type="module" src="qualify.js"></script>

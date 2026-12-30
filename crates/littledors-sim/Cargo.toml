@@ -1,0 +1,22 @@
+[package]
+name = "littledors-sim"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+
+[dependencies]
+littlefs2-rust = { version = "=0.1.1", default-features = false }
+littledors-runtime = { path = "../littledors-runtime" }
+littledors-sdk = { path = "../littledors-sdk" }
+littledors-storage = { path = "../littledors-storage" }
+littledors-usb = { path = "../littledors-usb" }
+
+[features]
+canonical-image = ["dep:canonical-lfs"]
+
+[dependencies.canonical-lfs]
+package = "littlecore-littlefs-core"
+version = "=0.2.0-rc.2"
+path = "../../vendor/littlecore-littlefs-0.2.0-rc.2/crates/littlefs-core"
+optional = true
+features = ["format", "legacy-migration"]

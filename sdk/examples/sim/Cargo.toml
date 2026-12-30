@@ -1,0 +1,20 @@
+[package]
+name = "littledors-example-sim"
+description = "Runs an application of the example kit on a PC, with keys from the command line and pictures as PNG"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sim"
+path = "src/main.rs"
+
+[lib]
+name = "example_sim"
+
+[dependencies]
+littledors-sdk.workspace = true
+littledors-kit.workspace = true
+littledors-runtime = { path = "../../../crates/littledors-runtime" }
+samples = { path = "../samples" }

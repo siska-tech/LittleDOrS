@@ -1,0 +1,34 @@
+{
+  "family": "LittleDO Text",
+  "source": "GNU Unifont-JP 17.0.01 BDF",
+  "license": "OFL-1.1",
+  "source_sha256": "a9024c65f85d73e65ef5b5f362b2eb2f9cd7146e04cc66c4db5f1600ca98bce3",
+  "eaw_sha256": "ea7ce50f3444a050333448dffef1cadd9325af55cbb764b4a2280faf52170a33",
+  "coverage": {
+    "ascii": 95,
+    "latin1": 96,
+    "vietnamese_extended": 102,
+    "jis_x_0208": 6879,
+    "kana": 252,
+    "basic_symbols": 22
+  },
+  "resampled": [
+    "00AD",
+    "25EF",
+    "2605",
+    "2606"
+  ],
+  "clipped": [],
+  "files": {
+    "mixed.ldf": {
+      "glyphs": 7238,
+      "bytes": 260592,
+      "sha256": "2b5764ac613f117e447662c131e346d62023f7ee79d572977d2e1c7a367ffd10"
+    },
+    "basic.ldf": {
+      "glyphs": 294,
+      "bytes": 10608,
+      "sha256": "f1730a74267f34d2306b7940eef6b753151c22b6d5defcba71f912323c1af1af"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+# Standard Applications Suite. An independent workspace: building it never
+# touches the Core workspace, its lockfile or any board crate.
+[workspace]
+members = ["littlemath", "stdapps", "host-sim"]
+exclude = ["xap"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+publish = false
+version = "0.1.0"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+littledors-sdk = { path = "../crates/littledors-sdk", features = ["font"] }
+# Existing Phase 10-A GUI framework (standard GUI base), with the APP-1
+# additive extensions: LDF1 face adapter and SDK Display sink.
+littledors-gui = { path = "../crates/littledors-gui", features = ["ldf1", "sdk-display"] }
+libm = { version = "=0.2.16", default-features = false }
+# Existing LittleCore 0.1.0 decimal conversion (same pin and features as Littwren).
+littlecore-float = { path = "../vendor/littlecore-float-0.1.0", version = "=0.1.0", default-features = false, features = ["format-precision"] }
+
+# The host tests of saving use the Core's FAT writer: see ../Cargo.toml.
+[patch.crates-io]
+starry-fatfs = { path = "../vendor/starry-fatfs-0.4.1-preview.2" }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# The host tests read and draw a lot.
+[profile.dev]
+opt-level = 2

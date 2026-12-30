@@ -1,0 +1,158 @@
+{
+  "id": "scen002-crypt",
+  "title": "CRYPT OF THE EMBERS",
+  "author": "SISKA TECH LAB.",
+  "description": "EXTENSIBILITY VERIFICATION SCENARIO (NO ENGINE RECOMPILE).",
+  "clear_flag": 2,
+  "title_bgm": 0,
+  "victory_bgm": 7,
+  "start": {
+    "room": 0,
+    "x": 40,
+    "y": 112,
+    "abilities": ["sword"],
+    "hp": 50,
+    "mp": 25,
+    "atk": 8,
+    "def": 2
+  },
+  "areas": [
+    {
+      "id": 0,
+      "name": "EMBER CRYPT",
+      "palette": 3,
+      "bgm": 4,
+      "parallax": 3,
+      "sky_top": [28, 12, 34],
+      "sky_bottom": [72, 24, 48],
+      "hill_far": [46, 18, 42],
+      "hill_near": [22, 10, 26],
+      "accent": [250, 174, 72]
+    },
+    {
+      "id": 1,
+      "name": "WARDEN HALL",
+      "palette": 4,
+      "bgm": 5,
+      "parallax": 4,
+      "sky_top": [22, 8, 14],
+      "sky_bottom": [68, 20, 28],
+      "hill_far": [48, 16, 26],
+      "hill_near": [20, 8, 16],
+      "accent": [248, 128, 52]
+    }
+  ],
+  "items": [
+    { "id": 0, "kind": "consumable_hp", "power": 30, "sprite": 43, "name": "EMBER ELIXIR", "desc": "RESTORES 30 HP." }
+  ],
+  "quests": [
+    { "id": 0, "name": "IGNITE CRYPT", "start_flag": 65535, "complete_flag": 2, "hint": "CLAIM FLAME & DEFEAT WARDEN" }
+  ],
+  "bosses": [
+    {
+      "kind": "bramble_warden",
+      "room": 2,
+      "max_hp": 60,
+      "atk": 9,
+      "def": 1,
+      "bgm": 6,
+      "reward_ability": "none",
+      "defeat_flag": 1,
+      "name": "EMBER WARDEN",
+      "reward_event": 2
+    }
+  ],
+  "rooms": [
+    {
+      "id": 0,
+      "area": 0,
+      "name": "CRYPT ENTRANCE",
+      "map_x": 0,
+      "map_y": 0,
+      "flags": 1,
+      "grid": [
+        "||||||||||||||||||||",
+        "|..A.....L.....A...|",
+        "|..................|",
+        "|..................|",
+        "|.....------.......|",
+        "|..................|",
+        "|...................",
+        "|.......S...........",
+        "####################",
+        "===================="
+      ]
+    },
+    {
+      "id": 1,
+      "area": 0,
+      "name": "ASHEN GALLERY",
+      "map_x": 1,
+      "map_y": 0,
+      "flags": 0,
+      "grid": [
+        "||||||||||||||||||||",
+        "|..A.....L.....A...|",
+        "|..................|",
+        "|......----........|",
+        "|.............B....|",
+        "|.............B....|",
+        "..............B.....",
+        "..............B.....",
+        "####################",
+        "===================="
+      ]
+    },
+    {
+      "id": 2,
+      "area": 1,
+      "name": "EMBER SANCTUM",
+      "map_x": 2,
+      "map_y": 0,
+      "flags": 2,
+      "grid": [
+        "||||||||||||||||||||",
+        "|..A.....L.....A...|",
+        "|..................|",
+        "|...----....----...|",
+        "|..................|",
+        "|..................|",
+        "...................|",
+        "...................|",
+        "####################",
+        "===================="
+      ]
+    }
+  ],
+  "transitions": [
+    { "from": 0, "edge": "right", "to": 1, "src_y": 112, "dst_x": 20, "dst_y": 112 },
+    { "from": 1, "edge": "left",  "to": 0, "src_y": 112, "dst_x": 276, "dst_y": 112 },
+    { "from": 1, "edge": "right", "to": 2, "src_y": 112, "dst_x": 20, "dst_y": 112, "req_ability": "flame" },
+    { "from": 2, "edge": "left",  "to": 1, "src_y": 112, "dst_x": 276, "dst_y": 112 }
+  ],
+  "spawns": [
+    { "room": 0, "kind": "npc", "subtype": 32, "x": 112, "y": 112, "param0": 0 },
+    { "room": 0, "kind": "ability_shrine", "subtype": "flame", "id": 1, "x": 192, "y": 96, "param0": 0 },
+    { "room": 0, "kind": "chest", "subtype": 0, "id": 0, "x": 240, "y": 112 },
+    { "room": 1, "kind": "enemy", "subtype": "wisp", "x": 128, "y": 64 },
+    { "room": 1, "kind": "enemy", "subtype": "sentinel", "x": 176, "y": 112 },
+    { "room": 2, "kind": "boss", "subtype": "bramble_warden", "x": 220, "y": 96 }
+  ],
+  "dialogues": [
+    {
+      "id": 0,
+      "speaker": "CRYPT KEEPER",
+      "line1": "WELCOME TO A CUSTOM ADD-ON SCENARIO!",
+      "line2": "CLAIM FLAME, BURN THE GATE, DEFEAT THE WARDEN.",
+      "portrait": 32
+    }
+  ],
+  "portraits": [
+    { "id": 32, "mood": "serious", "file": "art/portraits/crypt_keeper.px" }
+  ],
+  "events": [
+    { "id": 0, "cond": "always", "action": "set_flag", "param0": 0 },
+    { "id": 1, "cond": "always", "action": "set_flag", "param0": 1 },
+    { "id": 2, "cond": "always", "action": "clear_scenario" }
+  ]
+}

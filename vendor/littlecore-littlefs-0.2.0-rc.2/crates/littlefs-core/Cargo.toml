@@ -1,0 +1,27 @@
+[package]
+name = "littlecore-littlefs-core"
+version = "0.2.0-rc.2"
+edition = "2021"
+rust-version = "1.99"
+description = "Fixed-memory, no_std LittleFS v2 reader and optional writer in pure Rust"
+license = "BSD-3-Clause"
+repository = "https://github.com/siska-tech/littlecore-littlefs"
+documentation = "https://docs.rs/littlecore-littlefs-core"
+readme = "README.md"
+keywords = ["littlefs", "embedded", "flash", "filesystem"]
+categories = ["embedded", "filesystem", "no-std"]
+include = [
+    "src/**", "build.rs", "examples/**", "README.md", "LICENSE*", "NOTICE",
+    "tests/lfs3c*.rs", "tests/lfs46.rs", "tests/lfs5.rs", "tests/real_nor.rs",
+    "tests/relocation.rs", "tests/poll_segments.rs", "tests/format.rs",
+]
+
+[features]
+bounded-rw = []
+format = []
+legacy-migration = ["bounded-rw"]
+# Qualification switch that routes the synchronous wrapper through the async writer.
+sync-via-async = ["bounded-rw"]
+
+[package.metadata.docs.rs]
+features = ["bounded-rw", "format", "legacy-migration"]

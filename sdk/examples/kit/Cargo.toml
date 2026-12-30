@@ -1,0 +1,10 @@
+[package]
+name = "littledors-kit"
+description = "A small frame loop, canvas, sound and saves for LittleDOrS sample apps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+littledors-sdk.workspace = true

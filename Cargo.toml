@@ -1,0 +1,59 @@
+[workspace]
+members = [
+    "boards/rp2040",
+    "boards/pico2",
+    "crates/littledors-runtime",
+    "crates/littledors-sdk",
+    "crates/littledors-sim",
+    "crates/littledors-storage",
+    "crates/littledors-usb",
+    "crates/littledors-xlink",
+]
+default-members = [
+    "crates/littledors-runtime",
+    "crates/littledors-sdk",
+    "crates/littledors-sim",
+    "crates/littledors-storage",
+    "crates/littledors-usb",
+    "crates/littledors-xlink",
+]
+resolver = "3"
+# LFS-7.1: vendored crates are patch targets, not workspace members.
+# apps, sdk and the GUI crates have workspaces of their own.
+exclude = ["apps", "crates/littledors-gui", "crates/m5-power-svc", "crates/netdev", "sdk", "vendor", "vendor/littlecore-littlefs-0.2.0-rc.2/crates/littlefs-core", "vendor/littlecore-littlefs-0.2.0-rc.2/crates/littlefs-embassy"]
+
+[workspace.dependencies]
+littlecore-littlefs-core = { version = "=0.1.0", features = ["bounded-rw"] }
+littlecore-littlefs-embassy = "=0.1.0"
+littlefs-core-rc2 = { package = "littlecore-littlefs-core", version = "=0.2.0-rc.2", path = "vendor/littlecore-littlefs-0.2.0-rc.2/crates/littlefs-core", features = ["bounded-rw"] }
+littlefs-embassy-rc2 = { package = "littlecore-littlefs-embassy", version = "=0.2.0-rc.2", path = "vendor/littlecore-littlefs-0.2.0-rc.2/crates/littlefs-embassy" }
+
+# Fat LTO: thin LTO keeps about 21 KiB of unused constants and 17 KiB of code in
+# the RP2040 Core and leaves its 256 KiB window full.
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = "s"
+
+# Size profile for 256 KiB LittleFS firmware. Keep the existing name for
+# compatibility with Pico 2 build commands.
+[profile.pico2-rw]
+inherits = "release"
+lto = "fat"
+opt-level = "z"
+
+# LFS-7.1 (J1): embassy-rp 0.10.0 with the RP2350 flash patch
+# (vendor/embassy-rp-0.10.0, base = the crates.io .crate, sha256
+# 5d98f472894c1ecffac5596c657af5305c57282d29e8746d7fec033951931bc8;
+# the change is vendor/patches/embassy-rp-0.10.0-lfs71.patch and
+# scripts/lfs71/verify-vendor.sh rebuilds and compares it).
+[patch.crates-io]
+embassy-rp = { path = "vendor/embassy-rp-0.10.0" }
+# APP-13 (product size): littlefs2-rust 0.1.1 with one directory-log fold
+# (vendor/patches/littlefs2-rust-0.1.1-app13.patch; base = the crates.io
+# .crate, sha256 67e1a3a4bd6770562a56e8950e834a68122463a3e4300329c0f241304d3547bd).
+littlefs2-rust = { path = "vendor/littlefs2-rust-0.1.1" }
+# starry-fatfs 0.4.1-preview.2 panicked on creating a name whose first
+# character is not ASCII (vendor/patches/starry-fatfs-0.4.1-preview.2-names.patch;
+# base = the crates.io .crate, sha256 3d994a3a25a5cc4a895b200bd00d8e757515f21f9c21647bd4e9a8e572a326f1).
+starry-fatfs = { path = "vendor/starry-fatfs-0.4.1-preview.2" }

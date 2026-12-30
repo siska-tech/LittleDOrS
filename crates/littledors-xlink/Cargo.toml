@@ -1,0 +1,16 @@
+[package]
+name = "littledors-xlink"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+
+[features]
+vfs = ["dep:littledors-storage"]
+
+[dependencies]
+# LFS-6: no image root by default (the firmware root is LITTLEFS.XSV).
+littledors-storage = { path = "../littledors-storage", optional = true, default-features = false }
+
+[dev-dependencies]
+# Host tests mount images (image root, default feature).
+littledors-storage = { path = "../littledors-storage" }
