@@ -598,7 +598,7 @@ export class UsbDeviceTest {
       const status = (yield* this.read(2, "CDC boot status")).toString();
       if (image) {
         assert.match(status, bootStatus);
-        yield* this.cdc("VER\r", "LittleDOʳS 0.1.1");
+        yield* this.cdc("VER\r", "LittleDOʳS 0.1.2");
         assert.deepEqual(
           yield* this.controlIn(setup(0xa1, 0xfe, 0, 2, 1), 1, "MSC GET_MAX_LUN"),
           Buffer.from([0]));

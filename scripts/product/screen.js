@@ -15,7 +15,7 @@ function terminal(name, expect) {
   console.log(JSON.stringify(screens.at(-1)));
   if (!ok) evidence.failures.push({ label: "screen " + name, bad: bad.length, margin });
 }
-const screenPaths = { littwren: screenLittwren, command: screenCommand, native: screenNative, demos: screenDemos, memory: screenMemory, status: screenStatus };
+const screenPaths = { littwren: screenLittwren, command: screenCommand, native: screenNative, demos: screenDemos, memory: screenMemory, status: screenStatus, boot: function* () {} };
 function* screenScenario(name) { graphics("manager"); yield* screenPaths[name](); }
 /** Manager -> Littwren: text menu, graphics program, text menu again. */
 function* screenLittwren() {
@@ -41,13 +41,13 @@ function* screenCommand() {
   const s = session;
   yield* press(0x84, "c"); yield* press(K.enter);
   yield* usb.wait("manager left", () => s.calls[5] !== undefined); yield* settle(1500);
-  terminal("command", /LittleDOrS 0\.1\.1 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nHOME returns to the home screen\nA:.*>/);
+  terminal("command", /LittleDOrS 0\.1\.2 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nHOME returns to the home screen\nA:.*>/);
   yield* type("DIR /bin"); yield* press(K.enter); yield* settle(1500);
   terminal("command-dir", /A:\/> ?DIR \/bin\n(?:.*\n)?calc\.xap\nedit\.xap\neditor\.xap\n[^]*sheet\.xap\nA:/);
   yield* type("nonsense"); yield* press(K.enter); yield* settle(800);
   terminal("command-unknown", /nonsense\n[^]*A:.*>/);
   yield* type("VERX"); yield* press(key(8)); yield* press(K.enter); yield* settle(800);
-  terminal("command-backspace", /0\.1\.1/);
+  terminal("command-backspace", /0\.1\.2/);
   let n = sessions.length;
   yield* type("RUNWAIT /bin/littwren.xap"); yield* press(K.enter);
   yield* usb.wait("Littwren from the command line", () => sessions.slice(n).some(x => x.path === LW && x.init !== undefined));
@@ -62,7 +62,7 @@ function* screenCommand() {
   const c = sessions.slice(n).find(x => x.path === "/bin/calc.xap");
   yield* pressUntil(K.esc, () => c.calls[5] !== undefined, "Calc ends"); yield* settle(1000);
   yield* type("VER"); yield* press(K.enter); yield* settle(800);
-  terminal("command-after-calc", /0\.1\.1/);
+  terminal("command-after-calc", /0\.1\.2/);
   yield* type("HOME"); yield* press(K.enter); yield* ready(HOME); graphics("manager-again");
 }
 /** Manager -> Native Shell (Ctrl+N), then commands that scroll the terminal. */
@@ -71,7 +71,7 @@ function* screenNative() {
   yield* press(key("n", 1)); yield* settle(1500);
   if (s.calls[5] === undefined) { yield* press(key(14)); yield* settle(1500); }
   assert.equal(s.calls[5], 0, "manager left for the Native Shell");
-  terminal("native-shell", /LittleDOrS 0\.1\.1 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nA:.*>/);
+  terminal("native-shell", /LittleDOrS 0\.1\.2 for PicoCalc\nCopyright \(C\) 2026 Siska Tech Lab\.\nOpen source, Apache License 2\.0\nA:.*>/);
   for (const [c, expect] of [["VER", /VER/], ["DIR /bin", /littwren/], ["DIR /app", /main/], ["HELP", />/]]) {
     yield* type(c); yield* press(K.enter); yield* settle(1500);
     terminal("native-" + c.replace(/\W+/g, "-").toLowerCase(), expect);
@@ -89,6 +89,27 @@ function* startUp() {
   const at = chip.clock.micros;
   shot("start-up"); console.log(JSON.stringify({ kind: "start-up", at, rows: panel.terminal().rows.filter(Boolean) }));
   return at;
+}
+/** When the parts of the home screen are there, in ms from the start of the
+ *  manager: the last change of the title bar, of the page, and of all. */
+function* startTimes() {
+  yield* usb.wait("manager starts", () => session?.path === HOME);
+  const home = session, zero = home.startedUs, sums = [0, 0], last = [0, 0], steps = [];
+  let next = 0, quiet = 0;
+  yield* usb.wait("home screen at rest", () => {
+    const now = chip.clock.micros;
+    if (now < next) return false;
+    next = now + 5000;
+    for (const [i, from, to] of [[0, 0, 22], [1, 22, 320]]) {
+      let h = 0;
+      for (let k = from * 320; k < to * 320; k++) h = Math.imul(h ^ panel.gram[k], 16777619) >>> 0;
+      if (h !== sums[i]) { sums[i] = h; last[i] = now; quiet = now; if (!i || now - (steps.at(-1) ?? 0) > 100000) steps.push(now); }
+    }
+    return home.presents > 0 && now - quiet > 3e6;
+  });
+  const ms = t => Math.round((t - zero) / 1000);
+  shot("home");
+  console.log(JSON.stringify({ kind: "home screen", init: Math.round(home.initUs / 1000), title: ms(last[0]), firstFrame: Math.round(home.firstFrameUs / 1000), all: ms(last[1]), sdReads: sd?.reads }));
 }
 /** Manager -> the status page. */
 function* screenStatus() {
@@ -134,15 +155,27 @@ function* screenDemos() {
     console.log(JSON.stringify({ kind: "demo", name, frames: s.presents - before, back, resources: resources(), arena: arenaFree() }));
     assert.ok(drew && back, name + ": " + JSON.stringify(s.text.slice(text)));
     yield* type("VER"); yield* press(K.enter); yield* settle(800);
-    terminal("after-" + name, /0\.1\.1/);
+    terminal("after-" + name, /0\.1\.2/);
   }
 }
 
 /** A packaged game or application from the card: found by the manager,
  *  loaded, drawing, answering to keys, and gone without a trace after Ctrl+C
  *  if it does not leave by itself. */
+/** The manager shows its page first and then reads the card. Wait for that. */
+function* cardRead() {
+  let reads = sd.reads, at = chip.clock.micros;
+  yield* usb.wait("the card is read", () => {
+    if (sd.reads !== reads) { reads = sd.reads; at = chip.clock.micros; }
+    return chip.clock.micros - at > 5e5;
+  });
+  console.log(JSON.stringify({ kind: "card read", ms: Math.round((at - session.startedUs) / 1000), sdReads: reads }));
+}
 function* gameScenario(name) {
   const [, path, initial] = name.split(":"), start = sessions.length;
+  yield* cardRead();
+  baseline = { resources: resources(), arena: arenaFree() };
+  assert.deepEqual(baseline.resources, { handles: [], leases: [] }, "the manager keeps a file open");
   yield* press(K.f2);
   // Tiles share initials. The manager remembers the last tile, so one more
   // press goes on to the next one.
@@ -160,7 +193,7 @@ function* gameScenario(name) {
       yield* settle(1500);
       if (session.path !== HOME) yield* press({ ...key(3), cancel: true });
       assert.ok(yield* within(5000, "manager after " + s.path, () => session.path === HOME && session.presents > 0), "no way back from " + s.path);
-      yield* settle(300); yield* press(K.f2); continue;
+      yield* settle(300); yield* cardRead(); yield* press(K.f2); continue;
     }
     child = s;
     console.log(JSON.stringify({ kind: "loaded", path: s.path, init: s.init, ms: Math.round((chip.clock.micros - t) / 1000), sdReads: sd.reads - reads, arena: arenaFree() }));
@@ -177,6 +210,10 @@ function* gameScenario(name) {
   console.log(JSON.stringify(report));
   if (live) yield* press({ ...key(3), cancel: true });
   yield* ready(HOME);
+  // The manager opens files of its own while it reads the card.
+  console.log(JSON.stringify({ kind: "back", resources: resources() }));
+  yield* cardRead();
+  console.log(JSON.stringify({ kind: "card read again", resources: resources() }));
   if (!live && child.presents === 0 && child.text) console.log(JSON.stringify({ kind: "text program", text: child.text }));
   else assert.ok(child.presents > 0 && colours > 2, path + " drew nothing");
   evidence.sd.push(record(path, child));

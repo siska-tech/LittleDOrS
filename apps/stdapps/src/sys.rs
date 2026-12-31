@@ -167,6 +167,10 @@ pub trait System {
     fn now_ms(&mut self) -> u64;
     /// `Ok(None)` at the end of the directory.
     fn read_dir(&mut self, path: &str, index: u32) -> Result<Option<Entry>, i32>;
+    /// The screen is still being drawn: work that can wait should.
+    fn drawing(&self) -> bool {
+        false
+    }
     /// [Self::read_dir] without size and attributes, where they cost extra.
     fn read_name(&mut self, path: &str, index: u32) -> Result<Option<Entry>, i32> {
         self.read_dir(path, index)

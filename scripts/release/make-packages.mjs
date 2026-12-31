@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateRawSync } from "node:zlib";
 
-const VERSION = "0.1.1", root = resolve(dirname(fileURLToPath(import.meta.url)), "../.."), [media, clp, outArg] = process.argv.slice(2);
+const VERSION = "0.1.2", root = resolve(dirname(fileURLToPath(import.meta.url)), "../.."), [media, clp, outArg] = process.argv.slice(2);
 if (!outArg || existsSync(outArg)) throw Error("usage: make-packages.mjs MEDIA_DIR IME_CLP NEW_OUT_DIR");
 const out = resolve(outArg), at = f => join(root, f), sha = b => createHash("sha256").update(b).digest("hex");
 mkdirSync(out, { recursive: true });

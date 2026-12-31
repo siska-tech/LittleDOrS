@@ -41,7 +41,7 @@ wants to bring that feeling to a microcontroller of today.
 
 ## Status
 
-Version **0.1.1** for the PicoCalc with an RP2350 (Pico 2, 4 MiB Flash).
+Version **0.1.2** for the PicoCalc with an RP2350 (Pico 2, 4 MiB Flash).
 What was measured on a real device and what was only seen in a CPU model is
 listed separately in [Test results]. Please read the
 [known limitations] first. The most important one:

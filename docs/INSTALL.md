@@ -25,7 +25,7 @@ On Windows: `Get-FileHash FILE` in PowerShell, and compare.
 2. Hold the **BOOTSEL** button of the Pico 2 and connect the USB cable of the
    Pico 2 to your computer. (The button is on the Pico 2 itself.)
 3. A drive with the name `RP2350` appears.
-4. Copy `littledors-0.1.1-picocalc-rp2350.uf2` to it. The drive disappears when
+4. Copy `littledors-0.1.2-picocalc-rp2350.uf2` to it. The drive disappears when
    the copy is done, and the device starts.
 
 The file holds everything for the internal Flash: the Core, the services, the

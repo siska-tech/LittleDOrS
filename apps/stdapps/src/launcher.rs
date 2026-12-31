@@ -502,9 +502,8 @@ pub struct Launcher {
     sound: sound::Sound,
 }
 
-/// How long one STEP reads the card: at the start, where the picture waits for
-/// it, and later, where keys do.
-const FIRST_WALK_MS: u64 = 400;
+/// How long one STEP reads the card. The keys wait for it; the picture does
+/// not, it comes first ([System::drawing]).
 const WALK_MS: u64 = 40;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -740,17 +739,17 @@ impl Launcher {
         while !self.walk_one(sys, false) {}
         self.settle();
         self.walk = if self.sd == Some(true) { Walk::START } else { Walk::DONE };
-        self.walk(sys, FIRST_WALK_MS)
+        self.walk.step == Step::Done
     }
 
-    /// Go on with the card for about `ms`; true once its apps are listed.
+    /// Go on with the card for about [WALK_MS]; true once its apps are listed.
     #[inline(never)]
-    fn walk(&mut self, sys: &mut dyn System, ms: u64) -> bool {
+    fn walk(&mut self, sys: &mut dyn System) -> bool {
         let start = sys.now_ms();
         while self.walk.step != Step::Done {
             if self.walk_one(sys, true) {
                 self.settle();
-            } else if sys.now_ms().saturating_sub(start) >= ms {
+            } else if sys.now_ms().saturating_sub(start) >= WALK_MS {
                 return false;
             }
         }
@@ -1842,7 +1841,7 @@ impl App for Launcher {
         if self.now_ms / 1000 != second && self.job.is_none() && self.refresh_sd(sys) {
             return Effect::Repaint;
         }
-        if self.job.is_none() && self.walk.step != Step::Done && self.walk(sys, WALK_MS) {
+        if self.job.is_none() && self.walk.step != Step::Done && !sys.drawing() && self.walk(sys) {
             self.card_read(sys);
             return Effect::Repaint;
         }

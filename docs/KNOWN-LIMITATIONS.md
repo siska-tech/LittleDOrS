@@ -28,6 +28,7 @@
 
 - The home screen lists up to 128 programs, internal ones included. With very many
   programs on the card, some appear without description and icon, and it takes some seconds until all are listed.
+  This reading is repeated each time the home screen comes back.
 - The command line takes ASCII only.
 - LittleSorcery: the Japanese and Vietnamese texts are drafts made with AI help. No native
   speaker has reviewed them. Progress noted at a shrine or with a new ability is written

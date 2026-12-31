@@ -10,6 +10,7 @@
 //             paths-sheet | paths-organizer   (parts 2-4 and 5 of paths; the
 //             first needs a test medium with /data/report.csv)
 //             game:/sd/bin/NAME.xap:INITIAL   (screen.js; card in from the start)
+//             screen-boot (how long the home screen takes to appear; card in)
 //             save-editor | save-notes | save-sheet | save-organizer |
 //             save-settings | save-again (the card of save-settings) | save-sorcery | save-dirty | save-pull   (save.js; the
 //             card of a run is left in OUT_DIR/card.img, and SD_DIR may be
@@ -59,10 +60,10 @@ swap("new VirtualSd(chip, fat16(sdDir), {", "new SprSd(chip, fat16(sdDir), {");
 if (process.env.INSTALL_UF2) swap('assert(snapshot.subarray(0, 0x40000).equals(chip.flash.subarray(0, 0x40000)), "FLASH does not hold the ELF");',
   'for (let i = 0; i < 0x40000; i++) assert(chip.flash[i] === 0xff || chip.flash[i] === snapshot[i], "FLASH does not hold the ELF");');
 const [, gamePath, gameKey] = /^game:([^:]+):(.)$/.exec(scenario) ?? [];
-const saving = scenario.startsWith("save-");
+const saving = scenario.startsWith("save-"), boot = scenario === "screen-boot";
 if (saving) swap("new SprSd(chip, fat16(sdDir), {", "new SprSd(chip, sdDir.endsWith(\".img\") ? readFileSync(sdDir) : fat16(sdDir), {");
-if (gamePath || saving) swap("sharedBoard: true, writable: process.env.SD_WRITABLE === \"1\" }", "sharedBoard: true, writable: true, wire: true, latencyUs: 500, nextUs: 100, programUs: Number(process.env.SD_PROGRAM_US ?? 0), programNextUs: Number(process.env.SD_PROGRAM_NEXT_US ?? process.env.SD_PROGRAM_US ?? 0) }");
-if (gamePath || saving) swap("if (sd) sd.remove(); // inserted by the SD scenario", "if (sd) sd.insert();");
+if (gamePath || saving || boot) swap("sharedBoard: true, writable: process.env.SD_WRITABLE === \"1\" }", "sharedBoard: true, writable: true, wire: true, latencyUs: Number(process.env.SD_LATENCY_US ?? 500), nextUs: 100, programUs: Number(process.env.SD_PROGRAM_US ?? 0), programNextUs: Number(process.env.SD_PROGRAM_NEXT_US ?? process.env.SD_PROGRAM_US ?? 0) }");
+if (gamePath || saving || boot) swap("if (sd) sd.remove(); // inserted by the SD scenario", "if (sd) sd.insert();");
 if (scenario.startsWith("screen-") || gamePath || saving) {
   swap("const [model, elf,", `import { writeFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
@@ -71,7 +72,7 @@ const [model, elf,`);
   swap("spi.onTransmit = byte => {\n", "spi.onTransmit = byte => {\n  panel.byte(byte, chip.gpio[14].outputValue);\n");
   swap("let pixels = 0;\n", readFileSync(join(here, "panel.js"), "utf8") + "let pixels = 0;\n");
   swap("    imeObserve(pendingApi, status);", panelHook);
-  swap("const test = exercise();", "function* checked() { " + (scenario === "screen-status" ? "yield* startUp(); " : "") + "yield* exercise(); " + panelVerdict + " }\nconst test = checked();");
+  swap("const test = exercise();", "function* checked() { " + (scenario === "screen-status" ? "yield* startUp(); " : boot ? "yield* startTimes(); " : "") + "yield* exercise(); " + panelVerdict + " }\nconst test = checked();");
   swap("function* exercise() {", readFileSync(join(here, "screen.js"), "utf8") + readFileSync(join(here, "save.js"), "utf8") + "function* exercise() {");
   swap('  if (scenario === "littwren") yield* littwren();\n', '  if (scenario === "littwren") yield* littwren();\n  if (scenario.startsWith("screen-")) yield* screenScenario(scenario.slice(7));\n  if (scenario.startsWith("game:")) yield* gameScenario(scenario);\n  if (scenario.startsWith("save-")) { yield* saveScenario(scenario.slice(5)); writeFileSync(OUT + "/card.img", sd.image); }\n');
 }
@@ -95,7 +96,7 @@ if (scenario.startsWith("paths-")) {
 writeFileSync(join(out, "run.mjs"), s);
 const t = Date.now();
 const run = spawnSync(process.execPath, [join(out, "run.mjs"), model, join(media, "core.elf"), join(media, "system.lfs"), flash, nm, sd, scenario === "ime-notes" ? "ime" : scenario.startsWith("paths-") ? "paths" : scenario], { encoding: "utf8", maxBuffer: 1 << 28,
-  env: { ...process.env, ...(scenario.startsWith("ime") ? { SD_WRITABLE: "1" } : {}), ...(gamePath || saving ? { SD_CLUSTER_SECTORS: process.env.SD_CLUSTER_SECTORS ?? "64" } : {}) } });
+  env: { ...process.env, ...(scenario.startsWith("ime") ? { SD_WRITABLE: "1" } : {}), ...(gamePath || saving || boot ? { SD_CLUSTER_SECTORS: process.env.SD_CLUSTER_SECTORS ?? "64" } : {}) } });
 const text = (run.stdout + run.stderr).split(/\r?\n/).filter(l => !/Unimplemented|PLL write|^\{"beat"/.test(l)).join("\n");
 const verdict = `${scenario} rc=${run.status} wall=${Math.round((Date.now() - t) / 1000)}s`;
 writeFileSync(join(out, "log.txt"), text + `\n${verdict}\n`);

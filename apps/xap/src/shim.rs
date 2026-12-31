@@ -38,6 +38,7 @@ pub struct Sys<'a> {
     pending: &'a mut [Option<(v11::Completion, bool)>; PENDING],
     /// Input focus generation (0 before ACQUIRE or after RELEASE).
     focus: u32,
+    drawing: bool,
 }
 
 impl Sys<'_> {
@@ -95,6 +96,10 @@ impl System for Sys<'_> {
             }
         }
         Ok(Some(Entry::new(name, dir, read_only, size)))
+    }
+
+    fn drawing(&self) -> bool {
+        self.drawing
     }
 
     fn read_name(&mut self, path: &str, index: u32) -> Result<Option<Entry>, i32> {
@@ -330,7 +335,7 @@ impl<A: App + 'static, const BAND: usize> Shell<A, BAND> {
         self.handle = Some(display.acquire()?);
         self.caps = Some(caps);
         let focus = self.focus.as_ref().map_or(0, Focus::generation);
-        let mut sys = Sys { api, ctx, pending: &mut self.pending, focus };
+        let mut sys = Sys { api, ctx, pending: &mut self.pending, focus, drawing: false };
         let prefs = stdapps::prefs::Prefs::load(&mut sys);
         self.lang = prefs.lang.unwrap_or(Lang::En);
         self.theme = prefs.theme().unwrap_or(Theme::LIGHT);
@@ -348,7 +353,8 @@ impl<A: App + 'static, const BAND: usize> Shell<A, BAND> {
         let app = &mut self.app;
         let c = Ctx { font, lang, theme };
         let focus = self.focus.as_ref().map_or(0, Focus::generation);
-        let mut sys = Sys { api, ctx, pending: &mut self.pending, focus };
+        let drawing = self.presenter.busy() || !self.dirty.as_slice().is_empty();
+        let mut sys = Sys { api, ctx, pending: &mut self.pending, focus, drawing };
         // Keymap expects monotonic milliseconds (crates/littledors-sdk/src/input/keymap.rs).
         let now = sys.now_ms();
         if !self.exit {

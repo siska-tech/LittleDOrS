@@ -1,4 +1,4 @@
-# Test results of 0.1.1
+# Test results of 0.1.2
 
 Three kinds of evidence, never mixed:
 
@@ -12,36 +12,41 @@ Three kinds of evidence, never mixed:
 `PASS`, `FAIL`, `NOT RUN` (nobody tried) and `DEFERRED` (left out on purpose) mean
 what they say. A pass in the model is not a pass on hardware.
 
-## What changed in 0.1.1, and what was repeated
+## What changed since 0.1.0, and what was repeated
 
-0.1.1 changes the home screen (more programs, a full card is read in short steps), one
-letter shape in LittleVanguard, and the version number. The Core is otherwise the same
-as in 0.1.0. Only the lines of this section were done with 0.1.1. **The sections after it
-are the results of 0.1.0** and were not repeated, unless they stand here too.
+0.1.1 changed the home screen (more programs, a full card is read in short steps) and one
+letter shape in LittleVanguard. 0.1.2 draws the home screen before it reads the card. The
+Core is otherwise the same as in 0.1.0. Only the lines of this section were done with
+0.1.2. **The sections after it are the results of 0.1.0** and were not repeated, unless
+they stand here too.
 
-| Hardware, 0.1.1 | |
+| Hardware, 0.1.2 | |
 | --- | --- |
 | Flash written by copying the UF2, all 4 MB read back and compared | PASS |
-| `VER`, `MEM` and the list of internal programs over USB | PASS |
+| `VER`, `MEM` and the lists of programs over USB | PASS |
 | Left alone for one minute after the start, 19 programs on the card: no restart | PASS |
-| The new home screen as seen on the display: names, icons, pages, keys | NOT RUN |
+| The home screen as seen on the display: how fast it appears, names, icons, pages, keys | NOT RUN |
 | A card with more than 19 programs | NOT RUN |
 | LittleVanguard with the corrected title | NOT RUN |
-| Applications, games, saving, Japanese input | NOT RUN with 0.1.1 |
+| Applications, games, saving, Japanese input | NOT RUN with 0.1.2 |
 
-| Host, 0.1.1 | |
+| Host, 0.1.2 | |
 | --- | --- |
 | All host tests: 91 test programs, 438 tests | PASS |
 
-| Model, 0.1.1, with the release firmware | |
+| Model, 0.1.2, with the release firmware | |
 | --- | --- |
-| Cards with 40, 68 and 113 programs: start, find and run the last one | PASS |
-| LittleVanguard from a card with 68 programs | PASS |
+| Title bar of the home screen, 19 programs on a card that answers after 3 ms | 0.36 s after its start (0.1.1: 1.9 s; 0.1.0: restarts) |
+| Cards with 68 and 113 programs: start, find and run the last one | PASS |
+| OVERDRIVE, LittleVanguard, LittleSorcery from a card with 19 programs: start, first pictures, end | PASS |
 | Command line, status page, Native Shell, Memory | PASS |
 | Editor, Notes, Sheet, settings: save, close and open again; Organizer: open and leave | PASS |
 | LittleSorcery: three runs, each save replaces the one before | PASS |
 | Japanese and Vietnamese input in the Editor and Notes, with and without the dictionary on the card | PASS |
 | Card pulled out during a save, then put back | PASS |
+
+In the model, all programs of the card are listed after 1 second with 19 programs, 4
+seconds with 68 and 10 seconds with 113. A real card can take longer.
 
 ## Hardware
 

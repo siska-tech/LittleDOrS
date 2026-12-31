@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.2
+
+- The home screen appears at once. In 0.1.1, a slow SD card held up its title bar.
+
 ## 0.1.1
 
 - The home screen lists up to 128 programs. In 0.1.0, only the first 16 with an
