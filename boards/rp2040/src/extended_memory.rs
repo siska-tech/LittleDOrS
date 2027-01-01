@@ -1,7 +1,7 @@
 use littledors_sdk::extended_memory as wire;
 
 pub fn applies(operation: u32) -> bool {
-    (wire::DISCOVER..=wire::FILL).contains(&operation)
+    (wire::DISCOVER..=wire::RAW_ID).contains(&operation)
 }
 
 // One EXTENDED backend per build (`littledors_extended`, set by build.rs):

@@ -33,7 +33,7 @@ SD カードに入れたプログラムがそのまま動きます。プログ�
 
 ## 今の状態
 
-版は **0.1.2**。対象は RP2350（Pico 2、Flash 4 MiB）の PicoCalc です。実機で測ったことと、CPU の
+版は **0.2.0**。対象は RP2350（Pico 2、Flash 4 MiB）の PicoCalc です。実機で測ったことと、CPU の
 モデルで見ただけのことは、[試験の結果]で分けて書いています。使う前に
 [既知の制限]を読んでください。いちばん大切なのは次の点です。
 
@@ -45,9 +45,9 @@ LittleDOʳS は楽しむために作った物です。医療、安全、産業�
 
 ## 入れ方
 
-Pico 2 を載せた PicoCalc と、SD カード（FAT32 か FAT16）を用意します。**Runtime Package** を
-入手し、[導入の手順]に従ってください。UF2 ファイルを 1 つ本体へ、`sd` フォルダの
-中身をカードへ写すだけです。元に戻す方法は[回復の手順]にあります。
+既存環境の更新には [0.2.0 リリース](https://github.com/siska-tech/LittleDOrS/releases/tag/v0.2.0)の AUTO を入手し、[Core 更新手順](docs/releases/0.2.0/README.md)に従ってください。
+PRODUCT 固定版は別配布の Compatibility / Recovery です。
+初回セットアップには [0.1.2 リリース](https://github.com/siska-tech/LittleDOrS/releases/tag/v0.1.2)と[導入の手順]を使用し、その後 Core を更新します。
 キーの一覧は[使い方]にあります。
 
 ## プログラムを作る

@@ -37,6 +37,29 @@ impl Fault {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct BackendCaps {
+    pub flags: u32,
+    pub max_transfer: u32,
+    pub min_alignment: u32,
+    pub page_size: u32,
+    pub profile: u32,
+    pub sck_hz: u32,
+    pub chunk_bytes: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct BackendStats {
+    pub reads: u32,
+    pub writes: u32,
+    pub fills: u32,
+    pub read_kib: u32,
+    pub write_kib: u32,
+    pub timeouts: u32,
+    pub aborts: u32,
+    pub errors: u32,
+}
+
 pub trait Backend {
     /// Probe and initialize the device, returning the detected capacity.
     fn start(&mut self) -> Result<u32, Fault>;
@@ -48,6 +71,38 @@ pub trait Backend {
     /// even when peripheral activity inside the external range is uncertain.
     fn read(&mut self, offset: u32, output: &mut [u8]) -> Result<(), Fault>;
     fn write(&mut self, offset: u32, input: &[u8]) -> Result<(), Fault>;
+    /// Fill `bytes` starting at `offset` with `value`. Backends with DMA may
+    /// override this with constant-source DMA transfer.
+    fn fill(&mut self, offset: u32, bytes: usize, value: u8) -> Result<(), Fault> {
+        let staging = [value; STAGING_BYTES];
+        let mut completed = 0;
+        while completed < bytes {
+            let chunk = (bytes - completed).min(staging.len());
+            if let Err(fault) = self.write(offset + completed as u32, &staging[..chunk]) {
+                let fault = fault.bounded(chunk);
+                return Err(Fault {
+                    completed: completed + fault.completed,
+                    quiet: fault.quiet,
+                });
+            }
+            completed += chunk;
+        }
+        Ok(())
+    }
+    fn caps(&self) -> BackendCaps {
+        BackendCaps {
+            flags: wire::CAN_READ | wire::CAN_WRITE | wire::CAN_COPY | wire::VOLATILE,
+            max_transfer: 4096,
+            min_alignment: 8,
+            page_size: 1024,
+            profile: wire::PROFILE_SAFE,
+            sck_hz: 0,
+            chunk_bytes: 0,
+        }
+    }
+    fn stats(&self) -> BackendStats {
+        BackendStats::default()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -158,6 +213,18 @@ impl<B: Backend, const N: usize> ExtendedMemory<B, N> {
 
     pub fn inventory_span(&self, isolated: bool, index: usize) -> Option<(u32, u32)> {
         self.arena.inventory_span(isolated, index)
+    }
+
+    pub fn is_online(&self) -> bool {
+        self.online
+    }
+
+    pub fn backend_caps(&self) -> BackendCaps {
+        self.backend.caps()
+    }
+
+    pub fn backend_stats(&self) -> BackendStats {
+        self.backend.stats()
     }
 
     pub fn info(&self) -> Info {
@@ -284,8 +351,17 @@ impl<B: Backend, const N: usize> ExtendedMemory<B, N> {
         if output.is_empty() {
             return Ok(());
         }
-        let result = self.backend.read(base, output);
-        self.transfer(handle, result.map_err(|fault| fault.bounded(output.len())))
+        let result = self.backend.read(base, output).map_err(|fault| {
+            let mut fault = fault.bounded(output.len());
+            if !fault.quiet {
+                // The backend has released the SRAM slice even if the bus
+                // result is unknown. Do not expose any untrusted read data.
+                output.fill(0);
+                fault.completed = 0;
+            }
+            fault
+        });
+        self.transfer(handle, result)
     }
 
     pub fn write(
@@ -312,19 +388,53 @@ impl<B: Backend, const N: usize> ExtendedMemory<B, N> {
         value: u8,
     ) -> Result<(), Failure> {
         let (handle, base) = self.range(owner, token, offset, bytes as usize)?;
-        let staging = [value; STAGING_BYTES];
+        if bytes == 0 {
+            return Ok(());
+        }
+        let result = self.backend.fill(base, bytes as usize, value);
+        self.transfer(handle, result.map_err(|fault| fault.bounded(bytes as usize)))
+    }
+
+    /// Overlap-safe PSRAM-to-PSRAM copy between regions owned by `owner`.
+    #[inline(never)]
+    pub fn copy(
+        &mut self,
+        owner: u32,
+        src_token: u32,
+        src_offset: u32,
+        dst_token: u32,
+        dst_offset: u32,
+        bytes: u32,
+    ) -> Result<(), Failure> {
+        let (_, src_base) = self.range(owner, src_token, src_offset, bytes as usize)?;
+        let (dst_handle, dst_base) = self.range(owner, dst_token, dst_offset, bytes as usize)?;
+        if bytes == 0 || src_base == dst_base {
+            return Ok(());
+        }
+        let mut buf = [0u8; 256];
+        let total = bytes as usize;
+        let backward = src_base < dst_base && src_base + bytes > dst_base;
         let mut completed = 0;
-        while completed < bytes as usize {
-            let chunk = (bytes as usize - completed).min(staging.len());
-            let result = self
-                .backend
-                .write(base + completed as u32, &staging[..chunk]);
+        while completed < total {
+            let chunk = (total - completed).min(buf.len());
+            let off = if backward {
+                (total - completed - chunk) as u32
+            } else {
+                completed as u32
+            };
+            let slice = &mut buf[..chunk];
+            let step = self.backend.read(src_base + off, slice).map_err(|fault| Fault {
+                completed: 0,
+                quiet: fault.bounded(chunk).quiet,
+            }).and_then(|()| self.backend.write(dst_base + off, slice));
             self.transfer(
-                handle,
-                result.map_err(|fault| {
+                dst_handle,
+                step.map_err(|fault| {
                     let fault = fault.bounded(chunk);
                     Fault {
-                        completed: completed + fault.completed,
+                        // Reverse copying commits the suffix first. Neither
+                        // that suffix nor a partial backward chunk is a prefix.
+                        completed: if backward { 0 } else { completed + fault.completed },
                         quiet: fault.quiet,
                     }
                 }),

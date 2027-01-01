@@ -41,7 +41,7 @@ wants to bring that feeling to a microcontroller of today.
 
 ## Status
 
-Version **0.1.2** for the PicoCalc with an RP2350 (Pico 2, 4 MiB Flash).
+Version **0.2.0** for the PicoCalc with an RP2350 (Pico 2, 4 MiB Flash).
 What was measured on a real device and what was only seen in a CPU model is
 listed separately in [Test results]. Please read the
 [known limitations] first. The most important one:
@@ -55,10 +55,9 @@ use. It comes without any warranty.
 
 ## Install
 
-You need a PicoCalc with a Pico 2 and an SD card (FAT32 or FAT16). Get the
-**Runtime Package** and follow [Install]: copy one UF2 file to
-the board, and the folder `sd` to the card. [Recovery] tells
-how to get back.
+For an existing installation, get the [0.2.0 release](https://github.com/siska-tech/LittleDOrS/releases/tag/v0.2.0) and follow the [AUTO Core update guide](docs/releases/0.2.0/README.md).
+The separate Compatibility / Recovery download uses the fixed PRODUCT profile.
+For first-time setup, use the [0.1.2 release](https://github.com/siska-tech/LittleDOrS/releases/tag/v0.1.2) and follow [Install], then update the Core.
 
 The [manual] lists the keys of every application.
 

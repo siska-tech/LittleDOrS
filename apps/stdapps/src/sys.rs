@@ -102,6 +102,11 @@ pub struct Info {
     pub lifecycle: Option<[u8; 2]>,
     /// Device name (lifecycle SYSTEM board id), empty if not reported.
     pub device: &'static str,
+    /// XMEM PSRAM free / total bytes, active profile name, and error count (0.2.0+).
+    pub psram_free: Option<u32>,
+    pub psram_total: Option<u32>,
+    pub psram_profile: Option<&'static str>,
+    pub psram_errors: u32,
 }
 
 impl Info {

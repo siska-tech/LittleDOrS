@@ -14,6 +14,23 @@ see the [SDK guide](SDK.md).
 The release was built on Windows 11. Linux and macOS should work, but were not
 tried.
 
+## 0.2.0 Core
+
+The 0.2.0 downloads update the Core partition of an existing installation.
+Build the AUTO Core with:
+
+```sh
+features=firmware,stage1-upload,app-lifecycle,stage4d-storage,immutable-assets,general-xsv-8
+cargo rustc --locked -p littledors-pico2 --bin littledors-pico2 \
+  --target thumbv8m.main-none-eabi --profile pico2-rw \
+  --features "$features,psram-auto" -- \
+  -C link-arg=--icf=safe -C llvm-args=-enable-machine-outliner=always
+```
+
+Select `psram-pio` for the fixed PRODUCT Core used by the Recovery download.
+See the [0.2.0 update guide](releases/0.2.0/README.md) for the packaged UF2.
+The full-media commands below describe the original installation layout.
+
 ## Media
 
 ```sh

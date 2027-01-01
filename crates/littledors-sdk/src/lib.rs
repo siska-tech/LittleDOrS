@@ -62,6 +62,7 @@ pub mod graphics;
 pub mod launch;
 pub mod memory_inventory;
 pub mod package;
+pub mod psram;
 pub mod terminal;
 pub mod usbfile;
 pub mod vfs;

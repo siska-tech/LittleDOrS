@@ -103,6 +103,41 @@ fn reports_exact_prefix_and_stops_on_uncertain_access() {
 }
 
 #[test]
+fn uncertain_read_clears_dma_output_and_invalidates_all_handles() {
+    let mut storage = [0; 256];
+    let mut memory = ExtendedMemory::<_, 4>::new(
+        VirtualPsram::new(&mut storage, Some(Fault { completed: 135, quiet: false })),
+        256,
+    ).unwrap();
+    memory.start().unwrap();
+    let source = memory.allocate(1, 64, 8).unwrap().token();
+    let other = memory.allocate(2, 64, 8).unwrap().token();
+    let mut output = [0xff; 32];
+    assert_eq!(memory.read(1, source, 0, &mut output), Err(Failure::Transfer(Fault {
+        completed: 0,
+        quiet: false,
+    })));
+    assert_eq!(output, [0; 32]);
+    assert_eq!(memory.validate(2, other), Err(Failure::Unavailable));
+}
+
+#[test]
+fn copy_reports_only_data_written_to_destination() {
+    let mut storage = [0; 256];
+    let mut memory = ExtendedMemory::<_, 4>::new(
+        VirtualPsram::new(&mut storage, Some(Fault { completed: 140, quiet: true })),
+        256,
+    ).unwrap();
+    memory.start().unwrap();
+    let source = memory.allocate(1, 64, 8).unwrap().token();
+    let dest = memory.allocate(1, 64, 8).unwrap().token();
+    assert_eq!(memory.copy(1, source, 0, dest, 0, 32), Err(Failure::Transfer(Fault {
+        completed: 0,
+        quiet: true,
+    })));
+}
+
+#[test]
 fn capacity_mismatch_stays_offline() {
     let mut storage = [0; 64];
     let mut memory =
@@ -241,4 +276,79 @@ fn malformed_completion_and_unconfirmed_stop_fail_closed() {
     assert_eq!(memory.info().accounting.quarantined, 128);
     assert!(!memory.stop());
     assert_eq!(memory.start(), Err(Failure::Unavailable));
+}
+
+#[test]
+fn ps_b8_memory_patterns_copy_overlap_and_v11_wire() {
+    use littledors_sdk::{INVALID, extended_memory as wire};
+
+    let capacity = 8192u32;
+    let mut storage = vec![0xA5u8; capacity as usize];
+    let mut memory =
+        ExtendedMemory::<_, 8>::new(VirtualPsram::new(&mut storage, None), capacity).unwrap();
+    memory.start().unwrap();
+
+    // v1.0 DISCOVER compatibility + v1.1 CAPS / STATS
+    let mut ver = [0u8; 2];
+    assert_eq!(memory.dispatch(1, wire::DISCOVER, &[], &mut ver), 2);
+    assert_eq!(ver, wire::VERSION);
+
+    let mut caps = [0u8; wire::CAPS_BYTES];
+    assert_eq!(memory.dispatch(1, wire::CAPS, &[], &mut caps), wire::CAPS_BYTES as i32);
+    assert_eq!(u32::from_le_bytes(caps[0..4].try_into().unwrap()), (1 << 16) | 1);
+    assert_eq!(u32::from_le_bytes(caps[8..12].try_into().unwrap()), capacity);
+
+    let mut stats = [0u8; wire::STATS_BYTES];
+    assert_eq!(memory.dispatch(1, wire::STATS, &[], &mut stats), wire::STATS_BYTES as i32);
+
+    // Allocate and verify zero initialization (no leak of prior 0xA5 bytes)
+    let tok = memory.allocate(1, 4096, 1024).unwrap().token();
+    let tok_other = memory.allocate(2, 1024, 8).unwrap().token();
+    let mut buf = vec![0xFFu8; 4096];
+    memory.read(1, tok, 0, &mut buf).unwrap();
+    assert!(buf.iter().all(|&b| b == 0));
+
+    // Walking ones, walking zeros, checkerboard, address pattern, PRNG
+    for &pat in &[0x01u8, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0xFE, 0xAA, 0x55] {
+        memory.fill(1, tok, 0, 4096, pat).unwrap();
+        memory.read(1, tok, 0, &mut buf).unwrap();
+        assert!(buf.iter().all(|&b| b == pat));
+    }
+    let addr_pat: Vec<u8> = (0..4096u32).map(|i| ((i.wrapping_mul(2654435761) >> 24) ^ i) as u8).collect();
+    memory.write(1, tok, 0, &addr_pat).unwrap();
+    memory.read(1, tok, 0, &mut buf).unwrap();
+    assert_eq!(buf, addr_pat);
+
+    // Overlap COPY: backward overlap (src < dst < src + len) across 1 KiB page & unaligned offset
+    let len = 700u32;
+    let src_off = 900u32;
+    let dst_off = 1003u32;
+    let mut expected = addr_pat.clone();
+    expected.copy_within(src_off as usize..(src_off + len) as usize, dst_off as usize);
+    memory.copy(1, tok, src_off, tok, dst_off, len).unwrap();
+    memory.read(1, tok, 0, &mut buf).unwrap();
+    assert_eq!(buf, expected);
+
+    // Overlap COPY: forward overlap (dst < src < dst + len)
+    let src_off2 = 1107u32;
+    let dst_off2 = 950u32;
+    expected.copy_within(src_off2 as usize..(src_off2 + len) as usize, dst_off2 as usize);
+    let mut copy_req = [0u8; 20];
+    copy_req[0..4].copy_from_slice(&tok.to_le_bytes());
+    copy_req[4..8].copy_from_slice(&src_off2.to_le_bytes());
+    copy_req[8..12].copy_from_slice(&tok.to_le_bytes());
+    copy_req[12..16].copy_from_slice(&dst_off2.to_le_bytes());
+    copy_req[16..20].copy_from_slice(&len.to_le_bytes());
+    let mut copy_hdr = [0u8; 8];
+    assert_eq!(memory.dispatch(1, wire::COPY, &copy_req, &mut copy_hdr), 8);
+    assert_eq!(u32::from_le_bytes(copy_hdr[0..4].try_into().unwrap()), len);
+    assert_eq!(u32::from_le_bytes(copy_hdr[4..8].try_into().unwrap()), 0);
+    memory.read(1, tok, 0, &mut buf).unwrap();
+    assert_eq!(buf, expected);
+
+    // Cross-owner COPY and integer overflow must be rejected
+    assert_eq!(memory.copy(1, tok, 0, tok_other, 0, 16), Err(Failure::Invalid));
+    assert_eq!(memory.copy(1, tok, u32::MAX, tok, 0, 16), Err(Failure::Invalid));
+    assert_eq!(memory.copy(1, tok, 0, tok, u32::MAX, 16), Err(Failure::Invalid));
+    assert_eq!(memory.dispatch(2, wire::COPY, &copy_req, &mut copy_hdr), INVALID);
 }

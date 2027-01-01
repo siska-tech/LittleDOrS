@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0
+
+- XAPs can use up to 8 MiB of PSRAM through XMEM on PicoCalc RP2350.
+- The AUTO Core selects a profile at boot. The separate recovery download uses the fixed PRODUCT profile.
+- Detected transfer faults isolate PSRAM and invalidate existing handles. High-speed operation is conditionally qualified.
+- [Release notes](docs/releases/0.2.0/RELEASE-NOTES-0.2.0.md)
+
 ## 0.1.2
 
 - The home screen appears at once. In 0.1.1, a slow SD card held up its title bar.

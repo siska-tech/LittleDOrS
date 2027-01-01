@@ -233,6 +233,25 @@ impl System for Sys<'_> {
                 _ => "",
             };
         }
+        // XMEM PSRAM status (0.2.0+ ABI v1.1): gracefully omitted on non-PSRAM boards.
+        let xmem = littledors_sdk::psram::PsramClient::new(self.api, self.ctx);
+        if let Ok(caps) = xmem.capabilities()
+            && caps.present
+        {
+            info.psram_total = Some(caps.capacity_bytes);
+            info.psram_profile = Some(match caps.profile {
+                littledors_sdk::extended_memory::PROFILE_SAFE => "SAFE",
+                littledors_sdk::extended_memory::PROFILE_PRODUCT => "PRODUCT",
+                littledors_sdk::extended_memory::PROFILE_STRETCH => "STRETCH",
+                _ => "CUSTOM",
+            });
+            if let Ok(pi) = xmem.info() {
+                info.psram_free = Some(pi.free);
+            }
+            if let Ok(ps) = xmem.stats() {
+                info.psram_errors = ps.errors;
+            }
+        }
         info
     }
 

@@ -190,7 +190,15 @@ pub fn stop_audio(
     })
 }
 
-const LEASE_SLOTS: usize = if cfg!(feature = "psram-pio") { 32 } else { 24 };
+const LEASE_SLOTS: usize = if cfg!(all(littledors_rp2350, feature = "psram-pio")) {
+    // Keep room for the five-member Audio lease alongside the PicoCalc
+    // bindings and the XMEM watchdog's composite PIO/DMA reservation.
+    40
+} else if cfg!(feature = "psram-pio") {
+    32
+} else {
+    24
+};
 static LEASES: Mutex<RefCell<Leases<LEASE_SLOTS>>> = Mutex::new(RefCell::new(Leases::new()));
 static TIMERS: Mutex<RefCell<littledors_runtime::io_timer::Timers>> =
     Mutex::new(RefCell::new(littledors_runtime::io_timer::Timers::new()));

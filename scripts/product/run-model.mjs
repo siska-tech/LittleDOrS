@@ -3,6 +3,7 @@
 // instruction model. Model evidence, never a hardware result.
 //   node scripts/product/run-model.mjs MEDIA_DIR SD_DIR|- OUT_DIR SCENARIO
 //   MEDIA_DIR: core.elf system.lfs usbfile.extent imejp-sd.extent SHA256SUMS
+//   LITTLEDORS_PRODUCT_VERSION overrides the expected console banner version (default 0.1.2).
 //   SCENARIO: paths | littwren | sd | ime    (scripts/app15, unchanged)
 //             screen-littwren | screen-command | screen-native | screen-demos | screen-memory   (screen.js)
 //             ime-notes   (second half of ime: Notes, then no card. Needs a

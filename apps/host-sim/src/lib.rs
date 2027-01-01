@@ -499,6 +499,10 @@ impl System for MemFs {
             abi: lc.then_some([1, 0]),
             lifecycle: lc.then_some([1, 0]),
             device: if lc { "PicoCalc RP2350" } else { "" },
+            psram_free: Some(8 * 1024 * 1024),
+            psram_total: Some(8 * 1024 * 1024),
+            psram_profile: Some("PRODUCT"),
+            psram_errors: 0,
         }
     }
 

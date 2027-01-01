@@ -1,6 +1,6 @@
 [package]
 name = "littledors-pico2"
-version = "0.1.2"
+version = "0.2.0-rc.4"
 license = "Apache-2.0"
 edition = "2024"
 publish = false
@@ -53,8 +53,21 @@ device-reference = []
 console-reference = []
 console-integration = []
 hd-host-legacy = []
-# M4.6: PicoCalc onboard QPI PSRAM (GP2-5, CS GP20, SCK GP21) on PIO1.
+# M4.6 / Gate PS-B: PicoCalc onboard QPI PSRAM (GP2-5, CS GP20, SCK GP21) on PIO1.
+# Default psram-pio uses the PRODUCT profile (37.5 MHz bidirectional PIO+DMA).
 psram-pio = ["picocalc"]
+# Alias retained for compatibility (PRODUCT 37.5 MHz profile).
+psram-fast = ["psram-pio"]
+# SAFE profile: conservative 18.75 MHz SCK (clkdiv=4) for unknown boards/recovery.
+psram-safe = ["psram-pio"]
+# STRETCH research profile (experimental, NOT default, HW-PENDING): 75 MHz SCK (clkdiv=1).
+psram-stretch = ["psram-pio"]
+# MIXED research profile (experimental, NOT default, HW-PENDING): 37.5 MHz Read + 75 MHz Write.
+psram-mixed = ["psram-pio"]
+# AUTO adaptive boot qualification PoC (experimental, NOT default): SAFE -> cross-verified 37.5/75 MHz.
+psram-auto = ["psram-pio"]
+# Fractional clock divider research profile (experimental, NOT default): 50 MHz nominal (clkdiv=1.5).
+psram-frac-50 = ["psram-pio"]
 # Phase 11 M1.5 experiments (off for all frozen product profiles and Phase 9.5 Cores).
 experimental-monotonic = []
 experimental-net-abi = ["experimental-monotonic"]

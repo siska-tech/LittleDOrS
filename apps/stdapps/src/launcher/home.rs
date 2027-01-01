@@ -821,9 +821,11 @@ impl Launcher {
                     if let (Some(f), Some(t)) = (info.arena_free, info.arena_total) {
                         bar = Some((u64::from(t.saturating_sub(f)) * 1000 / u64::from(t.max(1))) as u32);
                     }
-                    (S::SecMemory, some(info.arena_free.map(|f| match l {
-                        Lang::En => Buf::format(format_args!("{} KiB free", f / 1024)),
-                        _ => Buf::format(format_args!("{} {} KiB", S::Free.get(l), f / 1024)),
+                    (S::SecMemory, some(info.arena_free.map(|f| match (l, info.psram_total) {
+                        (Lang::En, Some(pt)) => Buf::format(format_args!("{}K + {}M PSRAM", f / 1024, pt / (1024 * 1024))),
+                        (_, Some(pt)) => Buf::format(format_args!("{} {}K +{}M", S::Free.get(l), f / 1024, pt / (1024 * 1024))),
+                        (Lang::En, None) => Buf::format(format_args!("{} KiB free", f / 1024)),
+                        (_, None) => Buf::format(format_args!("{} {} KiB", S::Free.get(l), f / 1024)),
                     })))
                 }
                 1 => {
@@ -1176,9 +1178,15 @@ impl Launcher {
                     let d = if info.device.is_empty() { info.board } else { info.device };
                     write!(v, "{}  {}  {}", if d.is_empty() { na } else { d }, info.cpu().unwrap_or(""), info.profile.unwrap_or(""))
                 }
-                7 => match (info.arena_free, info.arena_total) {
-                    (Some(f), Some(t)) => write!(v, "Arena {}/{} KiB {}", f / 1024, t / 1024, S::Free.get(l)),
-                    (Some(f), None) => write!(v, "Arena {} KiB {}", f / 1024, S::Free.get(l)),
+                7 => match (info.arena_free, info.arena_total, info.psram_free, info.psram_total) {
+                    (Some(f), Some(t), Some(pf), Some(pt)) => write!(
+                        v,
+                        "SRAM {}/{}K  PSRAM {}/{}K {} e:{}",
+                        f / 1024, t / 1024, pf / 1024, pt / 1024,
+                        info.psram_profile.unwrap_or(""), info.psram_errors
+                    ),
+                    (Some(f), Some(t), _, _) => write!(v, "Arena {}/{} KiB {}", f / 1024, t / 1024, S::Free.get(l)),
+                    (Some(f), None, _, _) => write!(v, "Arena {} KiB {}", f / 1024, S::Free.get(l)),
                     _ => write!(v, "Arena {na}"),
                 },
                 9 => write!(v, "{}: {}  SD: {}", S::Storage.get(l), self.root_text(l), self.sd_text(l)),

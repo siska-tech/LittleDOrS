@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "littledors-pico2"
-version = "0.1.2"
+version = "0.2.0-rc.4"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
@@ -948,7 +948,7 @@ dependencies = [
 
 [[package]]
 name = "littledors-rp2040"
-version = "0.1.2"
+version = "0.2.0-rc.4"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",

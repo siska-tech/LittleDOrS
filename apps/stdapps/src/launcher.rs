@@ -553,7 +553,7 @@ impl Launcher {
             list: ListState { len: 0, sel: 0, top: 0 },
             search: Buf::new(),
             recent: [Buf::new(); RECENT],
-            info: Info { board: "", version: None, profile: None, arena_free: None, arena_total: None, abi: None, lifecycle: None, device: "" },
+            info: Info { board: "", version: None, profile: None, arena_free: None, arena_total: None, abi: None, lifecycle: None, device: "", psram_free: None, psram_total: None, psram_profile: None, psram_errors: 0 },
             writable: false,
             root_writable: false,
             on_card: false,

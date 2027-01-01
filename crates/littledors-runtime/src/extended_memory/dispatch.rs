@@ -110,7 +110,55 @@ impl<B: Backend, const N: usize> ExtendedMemory<B, N> {
                 transfer(output, result, bytes as usize)?;
                 Ok(wire::TRANSFER_HEADER)
             }
-            (wire::DISCOVER..=wire::FILL, _, _) => Err(Failure::Invalid),
+            (wire::COPY, 20, wire::TRANSFER_HEADER) => {
+                let bytes = get(input, 16);
+                let result = self.copy(
+                    owner,
+                    get(input, 0),
+                    get(input, 4),
+                    get(input, 8),
+                    get(input, 12),
+                    bytes,
+                );
+                transfer(output, result, bytes as usize)?;
+                Ok(wire::TRANSFER_HEADER)
+            }
+            (wire::CAPS, 0, wire::CAPS_BYTES) => {
+                let caps = self.backend_caps();
+                let flags = if self.is_online() { caps.flags } else { 0 };
+                words(
+                    output,
+                    &[
+                        (u32::from(wire::VERSION[0]) << 16) | 1, // ABI v1.1
+                        flags,
+                        self.capacity,
+                        caps.max_transfer,
+                        caps.min_alignment,
+                        caps.page_size,
+                        (caps.profile << 16) | (caps.chunk_bytes & 0xffff),
+                        caps.sck_hz,
+                    ],
+                );
+                Ok(wire::CAPS_BYTES)
+            }
+            (wire::STATS, 0, wire::STATS_BYTES) => {
+                let s = self.backend_stats();
+                words(
+                    output,
+                    &[
+                        s.reads,
+                        s.writes,
+                        s.fills,
+                        s.read_kib,
+                        s.write_kib,
+                        s.timeouts,
+                        s.aborts,
+                        s.errors,
+                    ],
+                );
+                Ok(wire::STATS_BYTES)
+            }
+            (wire::DISCOVER..=wire::STATS, _, _) => Err(Failure::Invalid),
             _ => Err(Failure::Unavailable),
         }
     }
